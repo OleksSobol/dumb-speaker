@@ -1040,6 +1040,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
           <span>Reader</span>
         </button>
+        <button type="button" data-view="music">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          <span>Music / YT</span>
+        </button>
         <button type="button" data-view="speak">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
           <span>Speak &amp; Audio</span>
@@ -1305,6 +1309,64 @@
           </details>
         </section>
 
+        <!-- VIEW 2.5: MUSIC / YOUTUBE -->
+        <section id="view-music" class="view-section" hidden>
+          <div class="page-header">
+            <div>
+              <h1>Music &amp; YouTube</h1>
+              <div class="meta">Paste any YouTube Music, YouTube, SoundCloud link, or search a song name</div>
+            </div>
+          </div>
+
+          <section class="card" style="margin-bottom: 1rem;">
+            <form id="yt-form">
+              <div class="field">
+                <label for="yt-source">YouTube Music / YouTube URL or Song Search</label>
+                <input type="text" id="yt-source" placeholder="https://music.youtube.com/watch?v=... or type a song name" required autocorrect="off" autocapitalize="none" spellcheck="false">
+              </div>
+
+              <div class="row-between" style="margin-bottom: 0.75rem;">
+                <label class="radio-item" for="yt-playlist">
+                  <input type="checkbox" id="yt-playlist">
+                  <span>Load playlist / radio mix queue (up to 15 tracks)</span>
+                </label>
+                <button type="submit" id="yt-submit" class="primary">▶ Play on Speaker</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="yt-now-card" class="card" hidden>
+            <div class="row" style="align-items: center; gap: 1rem; margin-bottom: 0.85rem;">
+              <img id="yt-thumb" alt="" style="width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--bg); flex: none;" hidden>
+              <div style="min-width: 0; flex: 1;">
+                <h2 id="yt-now-title" style="margin: 0 0 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Track</h2>
+                <div id="yt-now-artist" class="meta"></div>
+              </div>
+              <span id="yt-now-badge" class="badge">Playing</span>
+            </div>
+
+            <div style="margin-bottom: 0.85rem;">
+              <div class="row-between meta" style="margin-bottom: 0.25rem;">
+                <span id="yt-elapsed">00:00</span>
+                <span id="yt-duration">00:00</span>
+              </div>
+              <progress id="yt-progress" value="0" max="100" aria-label="Track progress"></progress>
+            </div>
+
+            <div class="row" style="margin-bottom: 1rem;">
+              <button type="button" id="yt-prev" class="small">⏮ Prev</button>
+              <button type="button" id="yt-toggle" class="primary small">⏸ Pause</button>
+              <button type="button" id="yt-next" class="small">Next ⏭</button>
+              <button type="button" id="yt-stop" class="small danger">⏹ Stop</button>
+            </div>
+
+            <div id="yt-queue-wrap" hidden>
+              <h3>Up Next Queue</h3>
+              <div id="yt-queue-list" class="bookmark-list"></div>
+            </div>
+          </section>
+        </section>
+
         <!-- VIEW 3: SPEAK & PLAY AUDIO -->
         <section id="view-speak" class="view-section" hidden>
           <div class="page-header">
@@ -1546,10 +1608,32 @@
     const views = {
       library: document.getElementById("view-library"),
       reader: document.getElementById("view-reader"),
+      music: document.getElementById("view-music"),
       speak: document.getElementById("view-speak"),
       pomodoro: document.getElementById("view-pomodoro"),
       voices: document.getElementById("view-voices"),
     };
+
+    // Music / YouTube controls
+    const ytForm = document.getElementById("yt-form");
+    const ytSource = document.getElementById("yt-source");
+    const ytPlaylist = document.getElementById("yt-playlist");
+    const ytSubmit = document.getElementById("yt-submit");
+    const ytNowCard = document.getElementById("yt-now-card");
+    const ytThumb = document.getElementById("yt-thumb");
+    const ytNowTitle = document.getElementById("yt-now-title");
+    const ytNowArtist = document.getElementById("yt-now-artist");
+    const ytNowBadge = document.getElementById("yt-now-badge");
+    const ytElapsed = document.getElementById("yt-elapsed");
+    const ytDuration = document.getElementById("yt-duration");
+    const ytProgress = document.getElementById("yt-progress");
+    const ytPrev = document.getElementById("yt-prev");
+    const ytToggle = document.getElementById("yt-toggle");
+    const ytNext = document.getElementById("yt-next");
+    const ytStop = document.getElementById("yt-stop");
+    const ytQueueWrap = document.getElementById("yt-queue-wrap");
+    const ytQueueList = document.getElementById("yt-queue-list");
+    let mediaStatus = { state: "idle", track: null, queue: [] };
 
     // Bottom player bar
     const bottomPlayer = document.getElementById("bottom-player");
@@ -2820,13 +2904,32 @@
     // ---- SPOTIFY / YT MUSIC STYLE BOTTOM PLAYER BAR ----
 
     function renderBottomPlayer() {
+      const mediaActive = mediaStatus && mediaStatus.track && mediaStatus.state !== "idle";
       const spActive = speakerPlayerStatus && speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle";
       const brActive = openBook && (browserPlaying || (!browserAudio.hidden && browserAudio.src));
 
-      const show = Boolean(spActive || brActive);
+      const show = Boolean(mediaActive || spActive || brActive);
       bottomPlayer.hidden = !show;
       document.body.classList.toggle("has-player", show);
       if (!show) return;
+
+      if (mediaActive) {
+        const t = mediaStatus.track;
+        bpProgress.value = mediaStatus.progress_percent || 0;
+        bpTitle.textContent = t.title || "YouTube Music";
+        const stateText = mediaStatus.state === "loading"
+          ? "Loading track..."
+          : mediaStatus.state === "paused"
+            ? "Paused"
+            : `Playing on ${mediaStatus.device_name || "speaker"}`;
+        const qInfo = mediaStatus.total_tracks > 1 ? ` • Track ${mediaStatus.index + 1}/${mediaStatus.total_tracks}` : "";
+        bpMeta.textContent = `${stateText}${t.artist ? " • " + t.artist : ""}${qInfo}`;
+        bpToggle.textContent = mediaStatus.state === "paused" ? "▶" : "⏸";
+        bpOpenBtn.textContent = "Open Music";
+        return;
+      }
+
+      bpOpenBtn.textContent = "Open Reader";
 
       if (brActive && !spActive) {
         const pct = openBook.total_chunks > 0 ? Math.round((browserChunkIndex / openBook.total_chunks) * 1000) / 10 : 0;
@@ -2884,6 +2987,10 @@
     }
 
     async function openActiveInReader() {
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        switchView("music");
+        return;
+      }
       const targetId = speakerPlayerStatus.book_id || openBook?.id;
       if (!targetId) return;
       await openBookReader(targetId, true);
@@ -2893,6 +3000,14 @@
     bpOpenBtn.addEventListener("click", openActiveInReader);
 
     bpToggle.addEventListener("click", async () => {
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        const ep = mediaStatus.state === "paused" ? "/api/media/resume" : "/api/media/pause";
+        try {
+          const st = await apiJson(ep, { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+          renderMediaStatus(st);
+        } catch (err) { setStatus(err.message, true); }
+        return;
+      }
       if (browserPlaying || (!browserAudio.hidden && browserAudio.src && !(speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle"))) {
         if (browserPlaying && !browserAudio.paused) await pauseReading();
         else await startReadingCurrentBook();
@@ -2914,6 +3029,13 @@
     });
 
     bpPrev.addEventListener("click", async () => {
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        try {
+          const st = await apiJson("/api/media/prev", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+          renderMediaStatus(st);
+        } catch (err) { setStatus(err.message, true); }
+        return;
+      }
       if (browserPlaying && openBook) {
         jumpToChunk(Math.max(0, browserChunkIndex - 1), true);
         return;
@@ -2932,6 +3054,13 @@
     });
 
     bpNext.addEventListener("click", async () => {
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        try {
+          const st = await apiJson("/api/media/next", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+          renderMediaStatus(st);
+        } catch (err) { setStatus(err.message, true); }
+        return;
+      }
       if (browserPlaying && openBook) {
         jumpToChunk(Math.min(openBook.total_chunks - 1, browserChunkIndex + 1), true);
         return;
@@ -2950,6 +3079,14 @@
     });
 
     bpStop.addEventListener("click", async () => {
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        try {
+          const st = await apiJson("/api/media/stop", { method: "POST" });
+          renderMediaStatus(st);
+          setStatus("Music stopped.");
+        } catch (err) { setStatus(err.message, true); }
+        return;
+      }
       stopBrowserPlayback();
       try {
         const st = await apiJson("/api/audiobook/stop", { method: "POST" });
@@ -2959,6 +3096,125 @@
       } catch (err) {
         setStatus(err.message, true);
       }
+    });
+
+    // ---- MUSIC / YOUTUBE PLAYER ----
+
+    function renderMediaStatus(st) {
+      mediaStatus = st || { state: "idle", track: null, queue: [] };
+      renderBottomPlayer();
+
+      const active = Boolean(mediaStatus.track && mediaStatus.state !== "idle");
+      ytNowCard.hidden = !active;
+      if (!active) return;
+
+      const t = mediaStatus.track;
+      ytNowTitle.textContent = t.title || "Untitled Track";
+      ytNowArtist.textContent = `${t.artist || "YouTube"}${mediaStatus.device_name ? " • " + mediaStatus.device_name : ""}`;
+      ytNowBadge.textContent = mediaStatus.state === "loading" ? "Loading..." : mediaStatus.state === "paused" ? "Paused" : "Playing";
+      if (t.thumbnail) {
+        ytThumb.src = t.thumbnail;
+        ytThumb.hidden = false;
+      } else {
+        ytThumb.hidden = true;
+      }
+      ytElapsed.textContent = formatClock(Math.round(mediaStatus.elapsed || 0));
+      ytDuration.textContent = formatClock(Math.round(t.duration || 0));
+      ytProgress.value = mediaStatus.progress_percent || 0;
+      ytToggle.textContent = mediaStatus.state === "paused" ? "▶ Resume" : "⏸ Pause";
+      ytPrev.disabled = mediaStatus.index <= 0;
+      ytNext.disabled = mediaStatus.index >= mediaStatus.total_tracks - 1;
+
+      const q = mediaStatus.queue || [];
+      ytQueueWrap.hidden = q.length <= 1;
+      ytQueueList.innerHTML = "";
+      q.forEach((item, i) => {
+        const row = document.createElement("div");
+        row.className = "bookmark-item";
+        if (i === mediaStatus.index) row.style.borderColor = "var(--brand)";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "small";
+        btn.style.cssText = "border:0;background:transparent;text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        btn.textContent = `${i === mediaStatus.index ? "▶ " : `${i + 1}. `}${item.title}${item.artist ? " — " + item.artist : ""}`;
+        btn.addEventListener("click", async () => {
+          try {
+            const nextSt = await apiJson("/api/media/jump", {
+              method: "POST",
+              body: JSON.stringify({ index: i, device: selectedDeviceId() }),
+            });
+            renderMediaStatus(nextSt);
+          } catch (err) { setStatus(err.message, true); }
+        });
+
+        const dur = document.createElement("span");
+        dur.className = "meta";
+        dur.textContent = item.duration ? formatClock(Math.round(item.duration)) : "";
+
+        row.appendChild(btn);
+        row.appendChild(dur);
+        ytQueueList.appendChild(row);
+      });
+    }
+
+    async function refreshMediaStatus() {
+      try {
+        const st = await apiJson("/api/media/status");
+        renderMediaStatus(st);
+      } catch (_) {}
+    }
+
+    ytForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const src = ytSource.value.trim();
+      if (!src) return;
+      ytSubmit.disabled = true;
+      setStatus("Extracting audio from YouTube / YT Music...");
+      try {
+        const st = await apiJson("/api/media/play", {
+          method: "POST",
+          body: JSON.stringify({
+            source: src,
+            device: selectedDeviceId(),
+            include_playlist: ytPlaylist.checked,
+            max_items: 15,
+          }),
+        });
+        renderMediaStatus(st);
+        setStatus(`Casting "${st.track?.title || "track"}" on ${st.device_name || "speaker"}${st.total_tracks > 1 ? ` (${st.total_tracks} tracks queued)` : ""}.`);
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        ytSubmit.disabled = false;
+      }
+    });
+
+    ytToggle.addEventListener("click", async () => {
+      const ep = mediaStatus.state === "paused" ? "/api/media/resume" : "/api/media/pause";
+      try {
+        const st = await apiJson(ep, { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+        renderMediaStatus(st);
+      } catch (err) { setStatus(err.message, true); }
+    });
+    ytPrev.addEventListener("click", async () => {
+      try {
+        const st = await apiJson("/api/media/prev", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+        renderMediaStatus(st);
+      } catch (err) { setStatus(err.message, true); }
+    });
+    ytNext.addEventListener("click", async () => {
+      try {
+        const st = await apiJson("/api/media/next", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+        renderMediaStatus(st);
+      } catch (err) { setStatus(err.message, true); }
+    });
+    ytStop.addEventListener("click", async () => {
+      try {
+        const st = await apiJson("/api/media/stop", { method: "POST" });
+        renderMediaStatus(st);
+        setStatus("Music stopped.");
+      } catch (err) { setStatus(err.message, true); }
     });
 
     // ---- SINGLE-FILE AUDIOBOOK EXPORT ----
@@ -3283,6 +3539,7 @@
     loadTtsSettings().then(loadVoices);
     refreshPomodoro();
     refreshAudiobookStatus();
+    refreshMediaStatus();
     loadProfiles().then(loadBooks);
 
     const savedView = localStorage.getItem("dumb_speaker_view");
@@ -3290,6 +3547,7 @@
 
     setInterval(refreshPomodoro, 1000);
     setInterval(refreshAudiobookStatus, 1500);
+    setInterval(refreshMediaStatus, 1500);
   </script>
 </body>
 </html>

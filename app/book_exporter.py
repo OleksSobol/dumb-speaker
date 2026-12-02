@@ -6,6 +6,7 @@ import asyncio
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import wave
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from typing import Any, Optional
 
 from app.audiobook_player import AudiobookPlayer
 from app.library_store import LibraryStore
+from app.tts import synthesize_wav
 
 _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -195,45 +197,68 @@ class BookExportManager:
         final_path = out_dir / final_name
 
         writer: Optional[wave.Wave_write] = None
-        expected_params: Optional[tuple[int, int, int]] = None  # channels, sampwidth, framerate
         silence_bytes = b""
+        tmp_chunks_dir = Path(tempfile.mkdtemp(prefix="export_chunks_", dir=str(out_dir)))
+        remote_cfg = self._store.get_tts_settings()
+
+        # Parallel synthesis concurrency: 4 for Kokoro/Piper, 2 for XTTS cloning (heavy VRAM)
+        is_clone = bool((job.voice or "").startswith("clone:"))
+        max_workers = 2 if is_clone else 4
+        sem = asyncio.Semaphore(max_workers)
+
+        def _synth_one(idx: int) -> Path:
+            chunk = self._store.get_chunk(job.book_id, idx)
+            chunk_out = tmp_chunks_dir / f"c_{idx:06d}.wav"
+            synthesize_wav(
+                chunk["text"],
+                chunk_out,
+                engine="auto",
+                voice=job.voice,
+                speed=job.speed,
+                remote_config=remote_cfg,
+                voice_sample_resolver=self._store.get_voice_sample_path,
+            )
+            return chunk_out
+
+        async def _synth_limited(idx: int) -> Path:
+            async with sem:
+                return await asyncio.to_thread(_synth_one, idx)
+
+        def _append_chunk(src_path: Path) -> None:
+            nonlocal writer, silence_bytes
+            with wave.open(str(src_path), "rb") as rf:
+                ch = rf.getnchannels()
+                sw = rf.getsampwidth()
+                fr = rf.getframerate()
+                if writer is None:
+                    writer = wave.open(str(tmp_wav), "wb")
+                    writer.setnchannels(ch)
+                    writer.setsampwidth(sw)
+                    writer.setframerate(fr)
+                    silence_frames = int(fr * 0.35)
+                    silence_bytes = b"\x00" * (silence_frames * ch * sw)
+                else:
+                    if silence_bytes:
+                        writer.writeframes(silence_bytes)
+                while True:
+                    frames = rf.readframes(65536)
+                    if not frames:
+                        break
+                    writer.writeframes(frames)
+
+        pending: dict[int, asyncio.Task[Path]] = {}
+        next_to_schedule = job.start_chunk
+        window_size = max_workers * 2
 
         try:
             for idx in range(job.start_chunk, job.end_chunk + 1):
-                chunk_wav, _ = await asyncio.to_thread(
-                    self._player.synthesize_chunk_sync,
-                    job.book_id,
-                    idx,
-                    job.voice,
-                    job.speed,
-                )
+                while next_to_schedule <= job.end_chunk and len(pending) < window_size:
+                    pending[next_to_schedule] = asyncio.create_task(_synth_limited(next_to_schedule))
+                    next_to_schedule += 1
 
-                def _append_chunk(src_path: Path) -> None:
-                    nonlocal writer, expected_params, silence_bytes
-                    with wave.open(str(src_path), "rb") as rf:
-                        ch = rf.getnchannels()
-                        sw = rf.getsampwidth()
-                        fr = rf.getframerate()
-                        if writer is None:
-                            writer = wave.open(str(tmp_wav), "wb")
-                            writer.setnchannels(ch)
-                            writer.setsampwidth(sw)
-                            writer.setframerate(fr)
-                            expected_params = (ch, sw, fr)
-                            # 0.35s natural pause between paragraphs
-                            silence_frames = int(fr * 0.35)
-                            silence_bytes = b"\x00" * (silence_frames * ch * sw)
-                        else:
-                            if silence_bytes:
-                                writer.writeframes(silence_bytes)
-                        # Stream frames in 64K-frame chunks to keep memory low
-                        while True:
-                            frames = rf.readframes(65536)
-                            if not frames:
-                                break
-                            writer.writeframes(frames)
-
+                chunk_wav = await pending.pop(idx)
                 await asyncio.to_thread(_append_chunk, chunk_wav)
+                chunk_wav.unlink(missing_ok=True)
                 job.done_chunks += 1
 
             if writer is not None:
@@ -278,10 +303,14 @@ class BookExportManager:
             job.output_filename = final_path.name
             job.size_bytes = final_path.stat().st_size
         except asyncio.CancelledError:
+            for t in pending.values():
+                t.cancel()
             job.status = "cancelled"
             job.finished_at = time.time()
             raise
         except Exception as exc:
+            for t in pending.values():
+                t.cancel()
             job.status = "failed"
             job.finished_at = time.time()
             job.error = str(exc)
@@ -292,5 +321,6 @@ class BookExportManager:
                     writer.close()
                 except Exception:
                     pass
+            shutil.rmtree(tmp_chunks_dir, ignore_errors=True)
             if tmp_wav.exists() and job.status != "completed":
                 tmp_wav.unlink(missing_ok=True)

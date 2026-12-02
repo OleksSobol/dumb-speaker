@@ -14,6 +14,12 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 import requests
+from requests.adapters import HTTPAdapter
+
+_http_session = requests.Session()
+_http_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+_http_session.mount("http://", _http_adapter)
+_http_session.mount("https://", _http_adapter)
 
 VOICES_DIR = Path(__file__).resolve().parent.parent / "voices"
 DEFAULT_EN_VOICE = "en_US-lessac-medium"
@@ -430,7 +436,7 @@ def synthesize_remote_wav(
             payload["predefined_voice_id"] = chosen_voice
             label = f"chatterbox:{chosen_voice}"
 
-        resp = requests.post(
+        resp = _http_session.post(
             f"{clean_url}/tts",
             headers={**headers, "Content-Type": "application/json"},
             json=payload,
@@ -450,7 +456,7 @@ def synthesize_remote_wav(
     req_model = (model or "kokoro").strip()
     if reference_audio_path is not None and req_model.lower() in ("", "tts-1", "kokoro"):
         req_model = "tts-1-hd"
-    resp = requests.post(
+    resp = _http_session.post(
         f"{clean_url}/v1/audio/speech",
         headers={**headers, "Content-Type": "application/json"},
         json={

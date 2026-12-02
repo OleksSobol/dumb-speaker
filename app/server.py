@@ -20,6 +20,7 @@ from app.audiobook_player import AudiobookPlayer
 from app.book_exporter import BookExportManager
 from app.ebook_parser import SUPPORTED_EXTENSIONS, parse_ebook
 from app.library_store import DEFAULT_PROFILE_ID, LibraryStore
+from app.media_player import MediaPlayer, is_ytdlp_source
 from app.pomodoro import PomodoroTimer
 from app.speaker_manager import SpeakerManager, get_lan_ip_for_target
 from app.tts import (
@@ -116,6 +117,11 @@ async def _announce_pomodoro(
 pomodoro = PomodoroTimer(_announce_pomodoro)
 audiobook_player = AudiobookPlayer(library, manager, _build_book_audio_url)
 book_exporter = BookExportManager(library, audiobook_player)
+media_player = MediaPlayer(
+    MEDIA_DIR,
+    manager,
+    lambda target_ip, filename: _build_media_url(target_ip, filename, request=None),
+)
 
 
 @contextlib.asynccontextmanager
@@ -127,6 +133,7 @@ async def lifespan(_app: FastAPI):
         print(f"Initial speaker discovery failed: {exc}")
     yield
     await book_exporter.shutdown()
+    await media_player.stop(stop_speaker=False)
     await audiobook_player.stop(stop_speaker=False)
     await pomodoro.stop()
     await asyncio.to_thread(manager.close)
@@ -296,13 +303,17 @@ async def stop_pomodoro() -> dict:
 
 
 @app.post("/api/play")
-def play(req: PlayRequest) -> dict:
+async def play(req: PlayRequest) -> dict:
     try:
+        if is_ytdlp_source(req.url):
+            await audiobook_player.pause()
+            st = await media_player.play_source(req.url, device=req.device, include_playlist=False)
+            return {"ok": True, "media": st, "device": {"name": st.get("device_name", "speaker")}}
         mime = req.content_type
         if not mime:
             mime, _ = mimetypes.guess_type(req.url)
-        device_info = manager.play_media(
-            req.device, req.url, content_type=mime or "audio/mpeg"
+        device_info = await asyncio.to_thread(
+            manager.play_media, req.device, req.url, mime or "audio/mpeg"
         )
         return {"ok": True, "device": device_info}
     except Exception as exc:
@@ -355,6 +366,7 @@ def set_mute(req: MuteRequest) -> dict:
 @app.post("/api/stop")
 async def stop(req: DeviceRequest) -> dict:
     try:
+        await media_player.stop(stop_speaker=False)
         await audiobook_player.stop(stop_speaker=False)
         return {"ok": True, "device": await asyncio.to_thread(manager.stop, req.device)}
     except Exception as exc:
@@ -600,6 +612,7 @@ def get_audiobook_status() -> dict:
 @app.post("/api/audiobook/play")
 async def play_audiobook(req: AudiobookPlayRequest) -> dict:
     try:
+        await media_player.stop(stop_speaker=False)
         return await audiobook_player.start(
             book_id=req.book_id,
             chunk_index=req.chunk_index,
@@ -797,5 +810,98 @@ def delete_book_export(book_id: str, filename: str) -> dict:
     try:
         book_exporter.delete_export(book_id, filename)
         return {"ok": True}
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+# ---- YouTube / YouTube Music / Web Media Casting ----
+
+
+class MediaPlayRequest(BaseModel):
+    source: str = Field(..., min_length=1, max_length=1000)
+    device: Optional[str] = None
+    include_playlist: bool = False
+    max_items: int = Field(15, ge=1, le=30)
+
+
+class MediaJumpRequest(BaseModel):
+    index: int = Field(..., ge=0)
+    device: Optional[str] = None
+
+
+@app.get("/api/media/status")
+def get_media_status() -> dict:
+    return media_player.status()
+
+
+@app.post("/api/media/play")
+async def play_media_source(req: MediaPlayRequest) -> dict:
+    try:
+        if audiobook_player.status().get("state") in ("playing", "synthesizing"):
+            await audiobook_player.pause()
+        return await media_player.play_source(
+            source=req.source,
+            device=req.device,
+            include_playlist=req.include_playlist,
+            max_items=req.max_items,
+        )
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/pause")
+async def pause_media() -> dict:
+    try:
+        return await media_player.pause()
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/resume")
+async def resume_media(req: DeviceRequest) -> dict:
+    try:
+        if audiobook_player.status().get("state") in ("playing", "synthesizing"):
+            await audiobook_player.pause()
+        return await media_player.resume(device=req.device)
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/next")
+async def next_media(req: DeviceRequest) -> dict:
+    try:
+        st = media_player.status()
+        if st["total_tracks"] <= 0:
+            raise ValueError("Queue is empty.")
+        next_idx = min(st["total_tracks"] - 1, st["index"] + 1)
+        return await media_player.jump_to(next_idx, device=req.device)
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/prev")
+async def prev_media(req: DeviceRequest) -> dict:
+    try:
+        st = media_player.status()
+        if st["total_tracks"] <= 0:
+            raise ValueError("Queue is empty.")
+        prev_idx = max(0, st["index"] - 1)
+        return await media_player.jump_to(prev_idx, device=req.device)
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/jump")
+async def jump_media(req: MediaJumpRequest) -> dict:
+    try:
+        return await media_player.jump_to(req.index, device=req.device)
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/stop")
+async def stop_media() -> dict:
+    try:
+        return await media_player.stop(stop_speaker=True)
     except Exception as exc:
         raise _handle_error(exc) from exc
