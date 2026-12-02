@@ -26,6 +26,19 @@ python speaker.py serve
 
 Then open **http://localhost:8765** in your browser (or `http://<your-pc-ip>:8765` from your phone on the same Wi-Fi).
 
+## Local AI Voices & Voice Cloning (Optional)
+
+In **My Library & Books → AI Voices & Voice Cloning**, you can connect any local neural TTS server:
+
+- **Kokoro-FastAPI** (fast, super natural English voices on CPU or GPU):
+  ```powershell
+  docker compose --profile kokoro up -d
+  ```
+  Then click **Kokoro-FastAPI (:8880)** → **Test Connection & Load Voices**.
+- **Chatterbox / XTTS-v2** (zero-shot **voice cloning** from a 10–15s WAV/MP3 clip of your own voice):
+  - Start **Chatterbox-TTS-Server** on port `8004` (or `docker compose --profile xtts up -d` on port `8000`).
+  - Upload a 10–15s voice clip under **My Voice Cloning Samples**, then pick **Cloned Voice — …** in any Voice dropdown.
+
 ## Deploy Locally on Coolify / Docker
 
 ### Option A: Docker Compose (Recommended — Automatic Speaker Discovery)
@@ -64,6 +77,11 @@ Then use `/speaker`, `/say <text>`, `/pomo`, `/pomostop`, `/speakerstop`, or `/m
 - `POST /api/pomodoro/start` — `{"work_minutes": 25, "break_minutes": 5, "cycles": 4, "lang": "uk", "device": "Speakeroo"}`
 - `POST /api/pomodoro/pause` — toggle pause/resume
 - `POST /api/pomodoro/stop` — stop Pomodoro
+- `GET /api/profiles`, `POST /api/profiles`, `PATCH /api/profiles/{id}` — local personal profiles (no password)
+- `GET /api/books`, `POST /api/books/upload`, `GET /api/books/{id}`, `DELETE /api/books/{id}` — personal PDF/ebook library (PDF, EPUB, FB2, DOCX, TXT, MD, HTML)
+- `POST /api/books/{id}/progress`, `POST /api/books/{id}/bookmarks` — save exact listening position & bookmarks
+- `GET /api/books/{id}/chunks/{index}/audio` — stream synthesized TTS audio for any book segment
+- `POST /api/audiobook/play`, `/pause`, `/resume`, `/stop`, `/seek`, `GET /api/audiobook/status` — cast audiobook playback on Google speakers with automatic resume memory
 
 ## CLI Usage
 

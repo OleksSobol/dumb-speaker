@@ -139,9 +139,18 @@ class SpeakerManager:
         device: Optional[str],
         url: str,
         content_type: str = "audio/mpeg",
+        current_time: Optional[float] = None,
     ) -> dict[str, Any]:
         cast = self.resolve(device)
         mc = cast.media_controller
-        mc.play_media(url, content_type)
+        if current_time is not None and current_time > 0.25:
+            mc.play_media(
+                url,
+                content_type,
+                current_time=float(current_time),
+                stream_type="BUFFERED",
+            )
+        else:
+            mc.play_media(url, content_type, stream_type="BUFFERED")
         mc.block_until_active(timeout=10.0)
         return self._serialize(cast)

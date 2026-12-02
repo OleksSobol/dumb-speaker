@@ -9,30 +9,44 @@
       color-scheme: light dark;
       --brand: #2563eb;
       --brand-hover: #1d4ed8;
+      --brand-soft: color-mix(in srgb, var(--brand) 14%, transparent);
       --bg: #f6f7f9;
       --surface: #ffffff;
+      --surface-elevated: #ffffff;
+      --sidebar-bg: #eef1f5;
       --border: #d0d7de;
       --text: #1f2328;
       --muted: #57606a;
       --danger: #cf222e;
+      --success: #1a7f37;
       --radius: 12px;
+      --sidebar-w: 236px;
+      --topbar-h: 64px;
+      --player-h: 82px;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         --brand: #60a5fa;
         --brand-hover: #93c5fd;
-        --bg: #0d1117;
-        --surface: #161b22;
-        --border: #30363d;
+        --bg: #0b0f14;
+        --surface: #131922;
+        --surface-elevated: #18202c;
+        --sidebar-bg: #0f141c;
+        --border: #263040;
         --text: #e6edf3;
         --muted: #8b949e;
         --danger: #f85149;
+        --success: #3fb950;
       }
     }
 
     * {
       box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
     }
 
     body {
@@ -44,51 +58,309 @@
       accent-color: var(--brand);
     }
 
-    main {
-      max-width: 720px;
+    /* App Shell: Left Sidebar + Right Workspace (Topbar + Scrollable Content) */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      padding: 1.15rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    body.has-player .sidebar {
+      padding-bottom: calc(var(--player-h) + 1rem);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #0b1120;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .brand-icon {
+        color: #ffffff;
+      }
+    }
+
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .side-nav button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-align: left;
+      min-height: 42px;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .side-nav button:hover {
+      background: var(--brand-soft);
+      color: var(--text);
+    }
+
+    .side-nav button[aria-current="page"] {
+      background: var(--brand-soft);
+      border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+      color: var(--brand);
+    }
+
+    .side-nav svg {
+      width: 18px;
+      height: 18px;
+      flex: none;
+    }
+
+    .nav-pill {
+      margin-left: auto;
+      font-size: 0.72rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .sidebar-profile {
+      margin-top: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .sidebar-profile label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .sidebar-profile select {
+      min-height: 36px;
+      padding: 0.35rem 0.55rem;
+      font-size: 0.875rem;
+    }
+
+    .sidebar-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Main Column */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Sticky Top Speaker & Volume Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      min-height: var(--topbar-h);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .speaker-picker {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .speaker-picker select {
+      min-height: 38px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.9rem;
+      width: auto;
+      min-width: 200px;
+      max-width: 280px;
+    }
+
+    .volume-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.2rem 0.75rem 0.2rem 0.45rem;
+    }
+
+    .volume-cluster input[type="range"] {
+      width: 115px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    .volume-pct {
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .icon-btn {
+      min-height: 36px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .icon-btn.ghost {
+      border-color: transparent;
+      background: transparent;
+      padding: 0.25rem 0.4rem;
+      min-height: 30px;
+    }
+
+    .icon-btn.ghost:hover {
+      background: var(--brand-soft);
+    }
+
+    /* Main Content Container */
+    .content {
+      width: 100%;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 1.25rem 1rem 3rem;
+      padding: 1.25rem 1.4rem 3rem;
       display: flex;
       flex-direction: column;
       gap: 1rem;
     }
 
-    header {
+    body.has-player .content {
+      padding-bottom: calc(var(--player-h) + 2.5rem);
+    }
+
+    .page-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
       flex-wrap: wrap;
+      margin-bottom: 0.25rem;
     }
 
-    h1 {
+    h1, h2 {
       margin: 0;
-      font-size: 1.5rem;
       letter-spacing: -0.02em;
     }
 
+    h1 {
+      font-size: 1.45rem;
+    }
+
     h2 {
-      margin: 0 0 0.75rem;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
+      margin-bottom: 0.75rem;
+    }
+
+    h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.98rem;
+    }
+
+    #status-bar {
+      font-size: 0.86rem;
+      color: var(--muted);
+      min-height: 1.25rem;
+    }
+
+    #status-bar[data-error="true"] {
+      color: var(--danger);
+      font-weight: 600;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1.1rem;
+      padding: 1.15rem;
     }
 
     .field {
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
-      margin-block-end: 1rem;
+      margin-block-end: 0.95rem;
     }
 
     label {
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }
 
     input[type="text"],
@@ -97,9 +369,9 @@
     select,
     textarea {
       font: inherit;
-      font-size: max(1rem, 1em);
-      min-height: 48px;
-      padding: 0.6rem 0.75rem;
+      font-size: 0.95rem;
+      min-height: 42px;
+      padding: 0.5rem 0.72rem;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--bg);
@@ -108,7 +380,7 @@
     }
 
     textarea {
-      min-height: 88px;
+      min-height: 92px;
       resize: vertical;
     }
 
@@ -122,10 +394,10 @@
 
     button {
       font: inherit;
-      font-size: max(1rem, 1em);
+      font-size: 0.92rem;
       font-weight: 600;
-      min-height: 48px;
-      padding: 0.55rem 1rem;
+      min-height: 40px;
+      padding: 0.45rem 0.9rem;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -150,27 +422,41 @@
       color: var(--danger);
     }
 
+    button.small {
+      min-height: 34px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.84rem;
+    }
+
     button:disabled {
-      opacity: 0.6;
-      cursor: wait;
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .row {
       display: flex;
-      gap: 0.6rem;
+      gap: 0.55rem;
       flex-wrap: wrap;
       align-items: center;
     }
 
-    .row > .grow {
+    .row-between {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grow {
       flex: 1 1 200px;
     }
 
     fieldset {
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.65rem 0.85rem;
-      margin: 0 0 1rem;
+      padding: 0.55rem 0.85rem;
+      margin: 0 0 0.95rem;
       display: flex;
       flex-wrap: wrap;
       gap: 1rem;
@@ -178,7 +464,7 @@
 
     legend {
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       padding: 0 0.35rem;
     }
 
@@ -186,27 +472,28 @@
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      min-height: 40px;
+      min-height: 34px;
       font-weight: 500;
       cursor: pointer;
     }
 
-    .radio-item input[type="radio"] {
-      width: 1.15rem;
-      height: 1.15rem;
+    .radio-item input[type="radio"],
+    .radio-item input[type="checkbox"] {
+      width: 1.1rem;
+      height: 1.1rem;
       margin: 0;
     }
 
     .slider-row {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      margin-block-end: 0.85rem;
+      gap: 0.7rem;
+      margin-block-end: 0.75rem;
     }
 
     .slider-row input[type="range"] {
       flex: 1;
-      min-height: 48px;
+      min-height: 36px;
       cursor: pointer;
     }
 
@@ -217,14 +504,14 @@
         background: transparent;
       }
       input[type="range"]::-webkit-slider-runnable-track {
-        height: 8px;
+        height: 6px;
         border-radius: 4px;
         background: linear-gradient(to right, var(--brand) var(--progress, 0%), var(--border) var(--progress, 0%));
       }
       input[type="range"]::-webkit-slider-thumb {
         -webkit-appearance: none;
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
         background: var(--brand);
         margin-top: -5px;
@@ -239,184 +526,1044 @@
     }
 
     .chip {
-      min-height: 36px;
-      padding: 0.25rem 0.7rem;
-      font-size: 0.875rem;
+      min-height: 34px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.84rem;
       font-weight: 500;
       border-radius: 999px;
     }
 
     .pomo-clock {
-      font-size: 2.25rem;
+      font-size: 3rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
+      margin: 0.4rem 0 1rem;
     }
 
-    .pomo-grid {
+    .pomo-grid,
+    .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 0.75rem;
       margin-block-end: 0.85rem;
     }
 
     .meta {
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
-    #status-bar {
-      min-height: 1.5rem;
-      font-size: 0.92rem;
-      color: var(--muted);
+    /* Native <progress> styling per modern-web-guidance (progress) */
+    progress {
+      appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      display: block;
+      inline-size: 100%;
+      block-size: 6px;
+      --progress-bar-radius: 1e5px;
+      border-radius: var(--progress-bar-radius);
+      background: var(--border);
+      box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+      container-type: inline-size;
+      --progress-bar-indeterminate-size: 32%;
+      --progress-bar-indeterminate-animation-duration: 1.4s;
     }
 
-    #status-bar[data-error="true"] {
-      color: var(--danger);
+    @media (prefers-reduced-motion: reduce) {
+      progress {
+        --progress-bar-indeterminate-animation-duration: 10s;
+      }
+    }
+
+    progress:indeterminate {
+      --progress-bar-animation: var(
+        --progress-bar-indeterminate-animation,
+        progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear
+      );
+    }
+
+    progress:dir(rtl) {
+      --progress-bar-indeterminate-animation: progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear reverse;
+    }
+
+    progress::-webkit-progress-bar {
+      background: transparent;
+    }
+
+    progress::-webkit-progress-value {
+      background: var(--progress-bar-fill, var(--brand));
+      border-radius: var(--progress-bar-radius);
+      transition: inline-size 0.3s;
+      animation: var(--progress-bar-animation, revert-rule);
+    }
+
+    progress::-moz-progress-bar {
+      background: var(--progress-bar-fill, var(--brand));
+      border-radius: var(--progress-bar-radius);
+      transition: inline-size 0.3s;
+      animation: var(--progress-bar-animation, revert-rule);
+    }
+
+    @keyframes progress-bar-indeterminate {
+      from, to {
+        inline-size: var(--progress-bar-indeterminate-size);
+        margin-right: auto;
+      }
+      from { translate: -100%; }
+      to { translate: 100cqi; }
+    }
+
+    /* Library filter tablist per modern-web-guidance (tabs) */
+    .filter-tablist {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scroll-snap-type: inline proximity;
+      border-bottom: 1px solid var(--border);
+      margin-block-end: 0.9rem;
+    }
+
+    .filter-tablist [role="tab"] {
+      flex: none;
+      scroll-snap-align: start;
+      position: relative;
+      background: transparent;
+      border: 0;
+      border-radius: 6px 6px 0 0;
+      min-height: 40px;
+      padding: 0.4rem 0.9rem;
+      color: var(--muted);
       font-weight: 600;
+    }
+
+    .filter-tablist [role="tab"][aria-selected="true"] {
+      color: var(--brand);
+    }
+
+    .filter-tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--brand);
+    }
+
+    /* Collapsible Upload card */
+    details.collapsible-card {
+      padding: 0;
+    }
+
+    details.collapsible-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.85rem 1.1rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      user-select: none;
+    }
+
+    details.collapsible-card > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.collapsible-card > summary::after {
+      content: "▸";
+      font-size: 1rem;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+    }
+
+    details.collapsible-card[open] > summary::after {
+      transform: rotate(90deg);
+    }
+
+    details.collapsible-card > summary:focus-visible {
+      outline: 3px solid var(--brand);
+      outline-offset: -3px;
+      border-radius: var(--radius);
+    }
+
+    .collapsible-body {
+      padding: 0.9rem 1.1rem 1.1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Book list */
+    .book-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .book-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .book-item.active-book {
+      border-color: var(--brand);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.status-in_progress {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+
+    .badge.status-completed {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .book-preview {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Reader */
+    .live-read-box {
+      background: var(--bg);
+      border: 1px solid var(--brand);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .live-read-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .live-read-text {
+      font-size: 1.14rem;
+      line-height: 1.78;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+
+    .rw {
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.08s ease, color 0.08s ease;
+    }
+
+    .rw:hover {
+      background: var(--brand-soft);
+      color: var(--text);
+    }
+
+    .rw.spoken {
+      color: var(--muted);
+    }
+
+    .rw.active {
+      background: var(--brand);
+      color: #0b1120;
+      padding: 0.05em 0.18em;
+      margin: 0 -0.05em;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .rw.active {
+        color: #ffffff;
+      }
+    }
+
+    .reader-chunks {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      max-height: 440px;
+      overflow-y: auto;
+      padding: 0.25rem 0.35rem 0.25rem 0.1rem;
+      margin-top: 0.65rem;
+    }
+
+    .chunk-btn {
+      flex: 0 0 auto;
+      display: block;
+      height: auto;
+      min-height: 0;
+      text-align: left;
+      font-size: 0.96rem;
+      font-weight: 400;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 0.85rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 100%;
+    }
+
+    .chunk-btn:hover {
+      border-color: var(--brand);
+    }
+
+    .chunk-btn.current {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+    }
+
+    .chunk-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .chunk-text {
+      display: block;
+    }
+
+    .bookmark-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+
+    .bookmark-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.875rem;
+    }
+
+    .view-section[hidden] {
+      display: none;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    /* Spotify / YT Music style Bottom Player Bar */
+    .bottom-player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--surface-elevated) 96%, transparent);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bottom-player[hidden] {
+      display: none;
+    }
+
+    .bottom-player-progress {
+      border-radius: 0;
+      block-size: 3px;
+      --progress-bar-radius: 0px;
+    }
+
+    .bottom-player-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 1rem;
+      padding: 0.65rem 1.25rem;
+      min-height: calc(var(--player-h) - 3px);
+    }
+
+    .bp-track {
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .bp-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bp-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bp-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .bp-play-btn {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+    }
+
+    .bp-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 820px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1rem;
+        gap: 0.65rem;
+      }
+      body.has-player .sidebar {
+        padding-bottom: 0.75rem;
+      }
+      .side-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 0.35rem;
+      }
+      .side-nav button {
+        width: auto;
+        flex: none;
+        padding: 0.4rem 0.75rem;
+      }
+      .sidebar-profile {
+        display: none;
+      }
+      .content {
+        padding: 1rem 0.9rem 3rem;
+      }
+      .bottom-player-inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .bp-right {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <div>
-        <h1>Dumb Speaker</h1>
-        <div class="meta">Local LAN controller &amp; offline TTS</div>
-      </div>
-      <button type="button" id="refresh-btn">Refresh speakers</button>
-    </header>
-
-    <div id="status-bar" role="status" aria-live="polite"></div>
-
-    <section class="card" aria-labelledby="speaker-heading">
-      <h2 id="speaker-heading">Speaker</h2>
-      <div class="field">
-        <label for="device-select">Target device</label>
-        <select id="device-select" name="device"></select>
-        <div id="device-meta" class="meta"></div>
+  <div class="app-shell">
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Dumb Speaker</div>
+          <div class="brand-sub">LAN Audio &amp; Books</div>
+        </div>
       </div>
 
-      <div class="slider-row">
-        <label for="volume-range">Volume</label>
-        <input type="range" id="volume-range" name="volume" min="0" max="100" value="20">
-        <span id="volume-value" aria-live="off">20%</span>
-      </div>
+      <nav class="side-nav" aria-label="Sections">
+        <button type="button" data-view="library" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span>Library</span>
+          <span class="nav-pill" id="nav-book-count">0</span>
+        </button>
+        <button type="button" data-view="reader" id="nav-reader-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+          <span>Reader</span>
+        </button>
+        <button type="button" data-view="speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>Speak &amp; Audio</span>
+        </button>
+        <button type="button" data-view="pomodoro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span>Pomodoro</span>
+          <span class="nav-pill" id="nav-pomo-pill" hidden>25:00</span>
+        </button>
+        <button type="button" data-view="voices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+          <span>AI Voices</span>
+        </button>
+      </nav>
 
-      <div class="row">
-        <button type="button" id="mute-btn" aria-pressed="false">Mute</button>
-        <button type="button" id="stop-btn" class="danger">Stop playback</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <form id="say-form" aria-labelledby="say-heading">
-        <h2 id="say-heading">Speak (Offline TTS)</h2>
-
-        <div class="presets" aria-label="Quick phrases">
-          <button type="button" class="chip" data-phrase="Dinner is ready.">Dinner is ready</button>
-          <button type="button" class="chip" data-phrase="Task finished.">Task finished</button>
-          <button type="button" class="chip" data-phrase="Вечеря готова.">Вечеря готова</button>
-          <button type="button" class="chip" data-phrase="Готово!">Готово!</button>
+      <div class="sidebar-profile" aria-label="Local account">
+        <label for="profile-select">Local Profile</label>
+        <select id="profile-select"></select>
+        <div class="sidebar-stats">
+          <span><strong id="stat-total">0</strong> books</span>
+          <span><strong id="stat-progress">0</strong> active</span>
+          <span><strong id="stat-done">0</strong> done</span>
         </div>
-
-        <div class="field">
-          <label for="say-text">Message (English or Ukrainian)</label>
-          <textarea id="say-text" name="text" required placeholder="Type in English or Українською..." enterkeyhint="send"></textarea>
-        </div>
-
-        <div class="field">
-          <label for="voice-select">Voice</label>
-          <select id="voice-select" name="voice">
-            <option value="auto">Auto (detect English / Ukrainian)</option>
-          </select>
-        </div>
-
-        <fieldset>
-          <legend>TTS engine</legend>
-          <label class="radio-item" for="engine-auto">
-            <input type="radio" id="engine-auto" name="engine" value="auto" checked>
-            <span>Auto (Piper)</span>
-          </label>
-          <label class="radio-item" for="engine-piper">
-            <input type="radio" id="engine-piper" name="engine" value="piper">
-            <span>Piper</span>
-          </label>
-          <label class="radio-item" for="engine-sapi">
-            <input type="radio" id="engine-sapi" name="engine" value="sapi">
-            <span>Windows SAPI</span>
-          </label>
-        </fieldset>
-
-        <button type="submit" id="say-submit" class="primary">Speak</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <form id="pomo-form" aria-labelledby="pomo-heading">
-        <div class="row" style="justify-content: space-between; margin-block-end: 0.5rem;">
-          <h2 id="pomo-heading" style="margin: 0;">Pomodoro Timer</h2>
-          <span id="pomo-badge" class="meta">Idle</span>
-        </div>
-
-        <div class="pomo-clock" id="pomo-clock" aria-live="off">25:00</div>
-
-        <div class="pomo-grid">
-          <div class="field" style="margin: 0;">
-            <label for="pomo-work">Focus (min)</label>
-            <input type="text" id="pomo-work" name="work_minutes" inputmode="numeric" pattern="\d+" value="25" required>
-          </div>
-          <div class="field" style="margin: 0;">
-            <label for="pomo-break">Break (min)</label>
-            <input type="text" id="pomo-break" name="break_minutes" inputmode="numeric" pattern="\d+" value="5" required>
-          </div>
-          <div class="field" style="margin: 0;">
-            <label for="pomo-cycles">Cycles</label>
-            <input type="text" id="pomo-cycles" name="cycles" inputmode="numeric" pattern="\d+" value="4" required>
-          </div>
-        </div>
-
-        <fieldset>
-          <legend>Announcement language</legend>
-          <label class="radio-item" for="pomo-lang-uk">
-            <input type="radio" id="pomo-lang-uk" name="pomo_lang" value="uk" checked>
-            <span>Українська</span>
-          </label>
-          <label class="radio-item" for="pomo-lang-en">
-            <input type="radio" id="pomo-lang-en" name="pomo_lang" value="en">
-            <span>English</span>
-          </label>
-        </fieldset>
-
         <div class="row">
-          <button type="submit" id="pomo-start" class="primary">Start Pomodoro</button>
-          <button type="button" id="pomo-pause">Pause</button>
-          <button type="button" id="pomo-stop" class="danger">Stop</button>
+          <button type="button" id="rename-profile-btn" class="small" style="flex: 1;">Rename</button>
+          <button type="button" id="new-profile-btn" class="small" style="flex: 1;">+ New</button>
         </div>
-      </form>
-    </section>
+      </div>
+    </aside>
 
-    <section class="card">
-      <form id="play-form" aria-labelledby="play-heading">
-        <h2 id="play-heading">Play Audio</h2>
-
-        <div class="field">
-          <label for="play-url">Stream URL</label>
-          <input type="url" id="play-url" name="url" placeholder="https://example.com/stream.mp3" autocorrect="off" autocapitalize="none" spellcheck="false">
-        </div>
-
-        <div class="field">
-          <label for="play-file">Or upload local audio file</label>
-          <input type="file" id="play-file" name="file" accept="audio/*">
+    <!-- RIGHT WORKSPACE -->
+    <div class="workspace">
+      <!-- STICKY TOP BAR: SPEAKER + VOLUME + STOP -->
+      <header class="topbar">
+        <div class="topbar-group">
+          <div class="speaker-picker">
+            <label for="device-select" class="meta" style="font-weight: 600;">Speaker</label>
+            <select id="device-select" name="device" aria-label="Target Google speaker"></select>
+            <button type="button" id="refresh-btn" class="icon-btn" title="Scan network for speakers">↻</button>
+          </div>
+          <span id="device-meta" class="meta" style="display: none;"></span>
         </div>
 
-        <button type="submit" id="play-submit" class="primary">Play</button>
-      </form>
-    </section>
-  </main>
+        <div class="topbar-group">
+          <div class="volume-cluster">
+            <button type="button" id="mute-btn" class="icon-btn ghost" aria-pressed="false" title="Mute / Unmute">🔊</button>
+            <input type="range" id="volume-range" name="volume" min="0" max="100" value="20" aria-label="Speaker volume">
+            <span id="volume-value" class="volume-pct" aria-live="off">20%</span>
+          </div>
+          <button type="button" id="stop-btn" class="icon-btn danger" title="Stop speaker playback">⏹ Stop</button>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE CONTENT -->
+      <main class="content">
+        <div id="status-bar" role="status" aria-live="polite"></div>
+
+        <!-- VIEW 1: LIBRARY -->
+        <section id="view-library" class="view-section">
+          <div class="page-header">
+            <div>
+              <h1>My Library</h1>
+              <div class="meta">Upload PDFs &amp; ebooks — stop anywhere and continue anytime</div>
+            </div>
+            <span id="bookshelf-count" class="meta">0 books</span>
+          </div>
+
+          <details id="upload-book-details" class="card collapsible-card" style="margin-bottom: 1rem;">
+            <summary>
+              <span>+ Upload PDF or Ebook</span>
+              <span class="meta" style="font-weight: 500; font-size: 0.82rem;">PDF, EPUB, FB2, DOCX, TXT</span>
+            </summary>
+            <div class="collapsible-body">
+              <form id="upload-book-form" aria-label="Upload PDF or Ebook">
+                <div class="field">
+                  <label for="book-file">Book file</label>
+                  <input type="file" id="book-file" name="file" accept=".pdf,.epub,.fb2,.docx,.txt,.md,.html,.htm" required>
+                </div>
+
+                <div class="form-grid">
+                  <div class="field" style="margin: 0;">
+                    <label for="book-title">Title (optional)</label>
+                    <input type="text" id="book-title" name="title" placeholder="Auto-detected from file">
+                  </div>
+                  <div class="field" style="margin: 0;">
+                    <label for="book-voice">Preferred voice</label>
+                    <select id="book-voice" name="voice">
+                      <option value="auto">Auto (English / Ukrainian)</option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin: 0;">
+                    <label for="book-speed">Reading speed</label>
+                    <select id="book-speed" name="speed">
+                      <option value="0.75">0.75×</option>
+                      <option value="0.9">0.9×</option>
+                      <option value="1" selected>1.0× (Normal)</option>
+                      <option value="1.15">1.15×</option>
+                      <option value="1.25">1.25×</option>
+                      <option value="1.5">1.5×</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="upload-progress-wrap" style="margin-bottom: 0.75rem;" hidden>
+                  <progress id="upload-progress" aria-label="Converting book"></progress>
+                </div>
+
+                <button type="submit" id="upload-book-submit" class="primary">Upload &amp; Convert</button>
+              </form>
+            </div>
+          </details>
+
+          <div class="card">
+            <div class="filter-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Filter library by status">
+              <button type="button" role="tab" id="tab-all" data-filter="all" aria-selected="true" focusgroupstart>All</button>
+              <button type="button" role="tab" id="tab-in-progress" data-filter="in_progress" aria-selected="false">In Progress</button>
+              <button type="button" role="tab" id="tab-new" data-filter="new" aria-selected="false">Not Started</button>
+              <button type="button" role="tab" id="tab-completed" data-filter="completed" aria-selected="false">Finished</button>
+            </div>
+
+            <div id="books-list" class="book-list" role="tabpanel" aria-labelledby="tab-all"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DEDICATED BOOK READER -->
+        <section id="view-reader" class="view-section" hidden>
+          <div id="reader-empty" class="card empty-state">
+            <h3>No book open</h3>
+            <p class="meta">Pick any book from your Library to start listening and reading along.</p>
+            <button type="button" id="reader-go-library" class="primary small">Go to Library</button>
+          </div>
+
+          <div id="reader-card" class="card" hidden>
+            <div class="row-between" style="margin-bottom: 0.75rem;">
+              <div>
+                <h1 id="reader-title" style="font-size: 1.25rem;">Book Reader</h1>
+                <div id="reader-subtitle" class="meta"></div>
+              </div>
+              <button type="button" id="reader-close" class="small">← Back to Library</button>
+            </div>
+
+            <fieldset style="margin-bottom: 0.85rem;">
+              <legend>Listen on</legend>
+              <label class="radio-item" for="target-speaker">
+                <input type="radio" id="target-speaker" name="listen_target" value="speaker" checked>
+                <span id="target-speaker-label">Google Speaker</span>
+              </label>
+              <label class="radio-item" for="target-browser">
+                <input type="radio" id="target-browser" name="listen_target" value="browser">
+                <span>This Browser</span>
+              </label>
+            </fieldset>
+
+            <div class="form-grid">
+              <div class="field" style="margin: 0;">
+                <label for="reader-chapter">Chapter / Page</label>
+                <select id="reader-chapter"></select>
+              </div>
+              <div class="field" style="margin: 0;">
+                <label for="reader-voice">Voice</label>
+                <select id="reader-voice">
+                  <option value="auto">Auto (English / Ukrainian)</option>
+                </select>
+              </div>
+              <div class="field" style="margin: 0;">
+                <label for="reader-speed">Speed</label>
+                <select id="reader-speed">
+                  <option value="0.75">0.75×</option>
+                  <option value="0.9">0.9×</option>
+                  <option value="1">1.0× (Normal)</option>
+                  <option value="1.15">1.15×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="1.75">1.75×</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 0.8rem;">
+              <div class="row-between meta" style="margin-bottom: 0.3rem;">
+                <span id="reader-position-label">Segment 1 / 1</span>
+                <span id="reader-percent-label">0%</span>
+              </div>
+              <progress id="reader-progress" value="0" max="100" aria-label="Book listening progress"></progress>
+              <div class="slider-row" style="margin: 0.35rem 0 0;">
+                <label for="reader-scrub" class="meta" style="font-weight: 500;">Jump</label>
+                <input type="range" id="reader-scrub" min="0" max="0" value="0">
+              </div>
+            </div>
+
+            <div class="row" style="margin-bottom: 0.9rem;">
+              <button type="button" id="reader-prev" class="small">⏮ Prev</button>
+              <button type="button" id="reader-play" class="primary">▶ Play / Continue</button>
+              <button type="button" id="reader-pause">⏸ Pause &amp; Save</button>
+              <button type="button" id="reader-next" class="small">Next ⏭</button>
+              <button type="button" id="reader-bookmark" class="small">★ Bookmark</button>
+            </div>
+
+            <audio id="browser-audio" controls style="width: 100%; margin-bottom: 0.75rem;" hidden></audio>
+
+            <div id="live-read-box" class="live-read-box">
+              <div class="live-read-header">
+                <span id="live-read-badge">Now Reading</span>
+                <span id="live-read-chapter" class="meta" style="text-transform: none; letter-spacing: 0;"></span>
+              </div>
+              <p id="live-read-text" class="live-read-text"></p>
+              <div class="meta" style="margin-top: 0.5rem; font-size: 0.8rem;">Tip: Click any word above to start reading from that exact spot.</div>
+            </div>
+
+            <div class="meta" style="margin-bottom: 0.25rem;">Nearby paragraphs (click any to jump):</div>
+            <div id="reader-chunks" class="reader-chunks" aria-label="Book text paragraphs"></div>
+
+            <div id="reader-bookmarks-wrap" style="margin-top: 1rem;" hidden>
+              <h3>Saved Bookmarks</h3>
+              <div id="reader-bookmarks" class="bookmark-list"></div>
+            </div>
+          </div>
+
+          <!-- Generate Single Audio File (Export) -->
+          <details id="export-book-details" class="card collapsible-card" hidden style="margin-top: 1rem;">
+            <summary>
+              <span>Generate Single Audio File</span>
+              <span id="export-summary-badge" class="meta" style="font-weight: 500; font-size: 0.82rem;">Export book to WAV</span>
+            </summary>
+            <div class="collapsible-body">
+              <div class="meta" style="margin-bottom: 0.85rem;">
+                Renders the book (or a segment range) into one downloadable audio file using the Reader's selected <strong>Voice</strong> and <strong>Speed</strong>.
+              </div>
+
+              <div class="form-grid">
+                <div class="field" style="margin: 0;">
+                  <label for="export-start">From segment</label>
+                  <input type="text" id="export-start" inputmode="numeric" pattern="\d+" value="1">
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="export-end">To segment</label>
+                  <input type="text" id="export-end" inputmode="numeric" pattern="\d+" value="1">
+                </div>
+                <div class="field" style="margin: 0;" id="export-format-wrap" hidden>
+                  <label for="export-format">Format</label>
+                  <select id="export-format">
+                    <option value="wav">WAV (Lossless)</option>
+                    <option value="mp3">MP3 (Compact)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="export-progress-wrap" style="margin-bottom: 0.85rem;" hidden>
+                <div class="row-between meta" style="margin-bottom: 0.3rem;">
+                  <span id="export-progress-label">Generating...</span>
+                  <span id="export-eta-label"></span>
+                </div>
+                <progress id="export-progress" value="0" max="100" aria-label="Audio file generation progress"></progress>
+              </div>
+
+              <div class="row" style="margin-bottom: 0.9rem;">
+                <button type="button" id="export-start-btn" class="primary small">Generate Audio File</button>
+                <button type="button" id="export-cancel-btn" class="small danger" hidden>Cancel</button>
+              </div>
+
+              <div id="export-files-list" class="bookmark-list"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- VIEW 3: SPEAK & PLAY AUDIO -->
+        <section id="view-speak" class="view-section" hidden>
+          <div class="page-header">
+            <div>
+              <h1>Speak &amp; Audio</h1>
+              <div class="meta">Send quick TTS announcements or cast audio to the selected speaker</div>
+            </div>
+          </div>
+
+          <section class="card" style="margin-bottom: 1rem;">
+            <form id="say-form" aria-labelledby="say-heading">
+              <h2 id="say-heading">Speak (TTS)</h2>
+
+              <div class="presets" aria-label="Quick phrases">
+                <button type="button" class="chip" data-phrase="Dinner is ready.">Dinner is ready</button>
+                <button type="button" class="chip" data-phrase="Task finished.">Task finished</button>
+                <button type="button" class="chip" data-phrase="Вечеря готова.">Вечеря готова</button>
+                <button type="button" class="chip" data-phrase="Готово!">Готово!</button>
+              </div>
+
+              <div class="field">
+                <label for="say-text">Message (English or Ukrainian)</label>
+                <textarea id="say-text" name="text" required placeholder="Type in English or Українською..." enterkeyhint="send"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="voice-select">Voice</label>
+                <select id="voice-select" name="voice">
+                  <option value="auto">Auto (detect English / Ukrainian)</option>
+                </select>
+              </div>
+
+              <fieldset>
+                <legend>TTS engine</legend>
+                <label class="radio-item" for="engine-auto">
+                  <input type="radio" id="engine-auto" name="engine" value="auto" checked>
+                  <span>Auto (Piper)</span>
+                </label>
+                <label class="radio-item" for="engine-piper">
+                  <input type="radio" id="engine-piper" name="engine" value="piper">
+                  <span>Piper</span>
+                </label>
+                <label class="radio-item" for="engine-sapi">
+                  <input type="radio" id="engine-sapi" name="engine" value="sapi">
+                  <span>Windows SAPI</span>
+                </label>
+              </fieldset>
+
+              <button type="submit" id="say-submit" class="primary">Speak</button>
+            </form>
+          </section>
+
+          <section class="card">
+            <form id="play-form" aria-labelledby="play-heading">
+              <h2 id="play-heading">Play Audio or Stream</h2>
+
+              <div class="field">
+                <label for="play-url">Stream URL</label>
+                <input type="url" id="play-url" name="url" placeholder="https://example.com/stream.mp3" autocorrect="off" autocapitalize="none" spellcheck="false">
+              </div>
+
+              <div class="field">
+                <label for="play-file">Or upload local audio file</label>
+                <input type="file" id="play-file" name="file" accept="audio/*">
+              </div>
+
+              <button type="submit" id="play-submit" class="primary">Play</button>
+            </form>
+          </section>
+        </section>
+
+        <!-- VIEW 4: POMODORO -->
+        <section id="view-pomodoro" class="view-section" hidden>
+          <div class="page-header">
+            <div>
+              <h1>Pomodoro Timer</h1>
+              <div class="meta">Focus intervals announced automatically on your speaker</div>
+            </div>
+            <span id="pomo-badge" class="badge">Idle</span>
+          </div>
+
+          <section class="card">
+            <form id="pomo-form" aria-label="Pomodoro Timer">
+              <div class="pomo-clock" id="pomo-clock" aria-live="off">25:00</div>
+
+              <div class="pomo-grid">
+                <div class="field" style="margin: 0;">
+                  <label for="pomo-work">Focus (min)</label>
+                  <input type="text" id="pomo-work" name="work_minutes" inputmode="numeric" pattern="\d+" value="25" required>
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="pomo-break">Break (min)</label>
+                  <input type="text" id="pomo-break" name="break_minutes" inputmode="numeric" pattern="\d+" value="5" required>
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="pomo-cycles">Cycles</label>
+                  <input type="text" id="pomo-cycles" name="cycles" inputmode="numeric" pattern="\d+" value="4" required>
+                </div>
+              </div>
+
+              <fieldset>
+                <legend>Announcement language</legend>
+                <label class="radio-item" for="pomo-lang-uk">
+                  <input type="radio" id="pomo-lang-uk" name="pomo_lang" value="uk" checked>
+                  <span>Українська</span>
+                </label>
+                <label class="radio-item" for="pomo-lang-en">
+                  <input type="radio" id="pomo-lang-en" name="pomo_lang" value="en">
+                  <span>English</span>
+                </label>
+              </fieldset>
+
+              <div class="row">
+                <button type="submit" id="pomo-start" class="primary">Start Pomodoro</button>
+                <button type="button" id="pomo-pause">Pause</button>
+                <button type="button" id="pomo-stop" class="danger">Stop</button>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- VIEW 5: AI VOICES & VOICE CLONING -->
+        <section id="view-voices" class="view-section" hidden>
+          <div class="page-header">
+            <div>
+              <h1>AI Voices &amp; Voice Cloning</h1>
+              <div class="meta">Connect local Kokoro-FastAPI, XTTS-v2, or Chatterbox and manage your cloned voice samples</div>
+            </div>
+            <span id="ai-tts-summary-badge" class="badge">Kokoro • XTTS</span>
+          </div>
+
+          <section class="card" style="margin-bottom: 1rem;">
+            <h2>Local AI TTS Server</h2>
+            <div class="presets" aria-label="Local TTS presets">
+              <button type="button" class="chip" data-tts-preset="kokoro">Kokoro-FastAPI (:8880)</button>
+              <button type="button" class="chip" data-tts-preset="xtts">OpenedAI-Speech / XTTS (:8000)</button>
+              <button type="button" class="chip" data-tts-preset="chatterbox">Chatterbox Cloning (:8004)</button>
+            </div>
+
+            <form id="ai-tts-form">
+              <div class="row" style="margin-bottom: 0.85rem;">
+                <label class="radio-item" for="tts-enabled">
+                  <input type="checkbox" id="tts-enabled">
+                  <span>Enable Local AI TTS</span>
+                </label>
+                <label class="radio-item" for="tts-default">
+                  <input type="checkbox" id="tts-default">
+                  <span>Use as default (fallback to Piper)</span>
+                </label>
+              </div>
+
+              <div class="form-grid">
+                <div class="field" style="margin: 0;">
+                  <label for="tts-url">Server URL</label>
+                  <input type="url" id="tts-url" placeholder="http://127.0.0.1:8880" autocorrect="off" autocapitalize="none" spellcheck="false">
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="tts-provider">Protocol</label>
+                  <select id="tts-provider">
+                    <option value="openai_compat">OpenAI-Compatible (Kokoro / XTTS)</option>
+                    <option value="chatterbox">Chatterbox Server (Voice Cloning)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field" style="margin: 0;">
+                  <label for="tts-model">Model</label>
+                  <input type="text" id="tts-model" placeholder="kokoro">
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="tts-voice">Default voice ID</label>
+                  <input type="text" id="tts-voice" placeholder="af_heart">
+                </div>
+              </div>
+
+              <div class="row">
+                <button type="submit" id="tts-save-btn" class="primary small">Save Settings</button>
+                <button type="button" id="tts-test-btn" class="small">Test Connection &amp; Load Voices</button>
+                <span id="tts-test-result" class="meta"></span>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>My Voice Cloning Samples (10–15s clip)</h2>
+            <div class="meta" style="margin-bottom: 0.85rem;">
+              Upload a clean 10–15s WAV/MP3/M4A clip of your voice. Cloned voices automatically use your local XTTS-v2 GPU server (<code>:8000</code>) even while Kokoro (<code>:8880</code>) is active.
+            </div>
+
+            <form id="voice-sample-form">
+              <div class="form-grid">
+                <div class="field" style="margin: 0;">
+                  <label for="sample-name">Voice name</label>
+                  <input type="text" id="sample-name" placeholder="My Voice" required>
+                </div>
+                <div class="field" style="margin: 0;">
+                  <label for="sample-file">Audio sample (WAV / MP3 / M4A)</label>
+                  <input type="file" id="sample-file" accept=".wav,.mp3,.ogg,.flac,.m4a,.webm" required>
+                </div>
+              </div>
+              <button type="submit" id="sample-upload-btn" class="primary small">Upload Voice Sample</button>
+            </form>
+
+            <div id="voice-samples-list" class="bookmark-list" style="margin-top: 0.85rem;"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- PERSISTENT SPOTIFY / YT MUSIC STYLE BOTTOM PLAYER BAR -->
+  <div id="bottom-player" class="bottom-player" hidden role="region" aria-label="Now playing">
+    <progress id="bp-progress" class="bottom-player-progress" value="0" max="100" aria-label="Audiobook progress"></progress>
+    <div class="bottom-player-inner">
+      <div class="bp-track" id="bp-open" title="Open Reader">
+        <div class="bp-title" id="bp-title">Audiobook</div>
+        <div class="bp-meta" id="bp-meta">Paused</div>
+      </div>
+
+      <div class="bp-controls">
+        <button type="button" id="bp-prev" class="icon-btn ghost" title="Previous segment" aria-label="Previous segment">⏮</button>
+        <button type="button" id="bp-toggle" class="primary bp-play-btn" title="Play / Pause" aria-label="Play or pause">▶</button>
+        <button type="button" id="bp-next" class="icon-btn ghost" title="Next segment" aria-label="Next segment">⏭</button>
+        <button type="button" id="bp-stop" class="icon-btn ghost" title="Stop" aria-label="Stop audiobook">⏹</button>
+      </div>
+
+      <div class="bp-right">
+        <button type="button" id="bp-open-btn" class="small">Open Reader</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const statusBar = document.getElementById("status-bar");
+    const navButtons = Array.from(document.querySelectorAll(".side-nav button[data-view]"));
+    const navBookCount = document.getElementById("nav-book-count");
+    const navPomoPill = document.getElementById("nav-pomo-pill");
+    const views = {
+      library: document.getElementById("view-library"),
+      reader: document.getElementById("view-reader"),
+      speak: document.getElementById("view-speak"),
+      pomodoro: document.getElementById("view-pomodoro"),
+      voices: document.getElementById("view-voices"),
+    };
+
+    // Bottom player bar
+    const bottomPlayer = document.getElementById("bottom-player");
+    const bpProgress = document.getElementById("bp-progress");
+    const bpTitle = document.getElementById("bp-title");
+    const bpMeta = document.getElementById("bp-meta");
+    const bpOpen = document.getElementById("bp-open");
+    const bpOpenBtn = document.getElementById("bp-open-btn");
+    const bpPrev = document.getElementById("bp-prev");
+    const bpToggle = document.getElementById("bp-toggle");
+    const bpNext = document.getElementById("bp-next");
+    const bpStop = document.getElementById("bp-stop");
+
+    // Topbar speaker controls
     const deviceSelect = document.getElementById("device-select");
     const deviceMeta = document.getElementById("device-meta");
     const volumeRange = document.getElementById("volume-range");
@@ -424,6 +1571,8 @@
     const muteBtn = document.getElementById("mute-btn");
     const stopBtn = document.getElementById("stop-btn");
     const refreshBtn = document.getElementById("refresh-btn");
+
+    // Speak & Play
     const sayForm = document.getElementById("say-form");
     const sayText = document.getElementById("say-text");
     const voiceSelect = document.getElementById("voice-select");
@@ -432,6 +1581,8 @@
     const playUrl = document.getElementById("play-url");
     const playFile = document.getElementById("play-file");
     const playSubmit = document.getElementById("play-submit");
+
+    // Pomodoro
     const pomoForm = document.getElementById("pomo-form");
     const pomoClock = document.getElementById("pomo-clock");
     const pomoBadge = document.getElementById("pomo-badge");
@@ -441,7 +1592,105 @@
     const pomoPause = document.getElementById("pomo-pause");
     const pomoStop = document.getElementById("pomo-stop");
 
+    // Library & Profile
+    const profileSelect = document.getElementById("profile-select");
+    const renameProfileBtn = document.getElementById("rename-profile-btn");
+    const newProfileBtn = document.getElementById("new-profile-btn");
+    const statTotal = document.getElementById("stat-total");
+    const statProgress = document.getElementById("stat-progress");
+    const statDone = document.getElementById("stat-done");
+    const uploadBookDetails = document.getElementById("upload-book-details");
+    const uploadBookForm = document.getElementById("upload-book-form");
+    const bookFile = document.getElementById("book-file");
+    const bookTitle = document.getElementById("book-title");
+    const bookVoice = document.getElementById("book-voice");
+    const bookSpeed = document.getElementById("book-speed");
+    const uploadBookSubmit = document.getElementById("upload-book-submit");
+    const uploadProgressWrap = document.getElementById("upload-progress-wrap");
+    const bookshelfCount = document.getElementById("bookshelf-count");
+    const booksList = document.getElementById("books-list");
+    const filterTabs = Array.from(document.querySelectorAll(".filter-tablist [role='tab']"));
+
+    // AI Voices
+    const aiTtsSummaryBadge = document.getElementById("ai-tts-summary-badge");
+    const aiTtsForm = document.getElementById("ai-tts-form");
+    const ttsEnabled = document.getElementById("tts-enabled");
+    const ttsDefault = document.getElementById("tts-default");
+    const ttsUrl = document.getElementById("tts-url");
+    const ttsProvider = document.getElementById("tts-provider");
+    const ttsModel = document.getElementById("tts-model");
+    const ttsVoice = document.getElementById("tts-voice");
+    const ttsTestBtn = document.getElementById("tts-test-btn");
+    const ttsTestResult = document.getElementById("tts-test-result");
+    const voiceSampleForm = document.getElementById("voice-sample-form");
+    const sampleName = document.getElementById("sample-name");
+    const sampleFile = document.getElementById("sample-file");
+    const sampleUploadBtn = document.getElementById("sample-upload-btn");
+    const voiceSamplesList = document.getElementById("voice-samples-list");
+
+    // Reader
+    const readerEmpty = document.getElementById("reader-empty");
+    const readerGoLibrary = document.getElementById("reader-go-library");
+    const readerCard = document.getElementById("reader-card");
+    const readerTitle = document.getElementById("reader-title");
+    const readerSubtitle = document.getElementById("reader-subtitle");
+    const readerClose = document.getElementById("reader-close");
+    const targetSpeakerLabel = document.getElementById("target-speaker-label");
+    const readerChapter = document.getElementById("reader-chapter");
+    const readerVoice = document.getElementById("reader-voice");
+    const readerSpeed = document.getElementById("reader-speed");
+    const readerPositionLabel = document.getElementById("reader-position-label");
+    const readerPercentLabel = document.getElementById("reader-percent-label");
+    const readerProgress = document.getElementById("reader-progress");
+    const readerScrub = document.getElementById("reader-scrub");
+    const readerPrev = document.getElementById("reader-prev");
+    const readerPlay = document.getElementById("reader-play");
+    const readerPause = document.getElementById("reader-pause");
+    const readerNext = document.getElementById("reader-next");
+    const readerBookmark = document.getElementById("reader-bookmark");
+    const readerChunks = document.getElementById("reader-chunks");
+    const readerBookmarksWrap = document.getElementById("reader-bookmarks-wrap");
+    const readerBookmarks = document.getElementById("reader-bookmarks");
+    const browserAudio = document.getElementById("browser-audio");
+    const liveReadBadge = document.getElementById("live-read-badge");
+    const liveReadChapter = document.getElementById("live-read-chapter");
+    const liveReadText = document.getElementById("live-read-text");
+
+    // Export controls
+    const exportBookDetails = document.getElementById("export-book-details");
+    const exportSummaryBadge = document.getElementById("export-summary-badge");
+    const exportStartInput = document.getElementById("export-start");
+    const exportEndInput = document.getElementById("export-end");
+    const exportFormatWrap = document.getElementById("export-format-wrap");
+    const exportFormatSelect = document.getElementById("export-format");
+    const exportProgressWrap = document.getElementById("export-progress-wrap");
+    const exportProgressLabel = document.getElementById("export-progress-label");
+    const exportEtaLabel = document.getElementById("export-eta-label");
+    const exportProgress = document.getElementById("export-progress");
+    const exportStartBtn = document.getElementById("export-start-btn");
+    const exportCancelBtn = document.getElementById("export-cancel-btn");
+    const exportFilesList = document.getElementById("export-files-list");
+    let exportPollTimer = null;
+
     let devices = [];
+    let voicesList = [];
+    let profiles = [];
+    let currentProfileId = localStorage.getItem("dumb_speaker_profile") || "default";
+    let currentFilter = "all";
+    let books = [];
+    let openBook = null;
+    let openBookChunks = [];
+    let speakerPlayerStatus = { state: "idle", book_id: null };
+    let browserPlaying = false;
+    let browserChunkIndex = 0;
+
+    let liveWordSpans = [];
+    let liveWordWeights = [];
+    let liveTotalWeight = 1;
+    let liveChunkRendered = -1;
+    let speakerSyncAtMs = 0;
+    let speakerSyncElapsed = 0;
+    let speakerSyncDuration = 0;
 
     function setStatus(message, isError = false) {
       statusBar.textContent = message;
@@ -452,6 +1701,33 @@
       return deviceSelect.value || null;
     }
 
+    function selectedListenTarget() {
+      return document.querySelector('input[name="listen_target"]:checked')?.value || "speaker";
+    }
+
+    function switchView(viewName) {
+      const valid = views[viewName] ? viewName : "library";
+      for (const [key, el] of Object.entries(views)) {
+        el.hidden = key !== valid;
+      }
+      for (const btn of navButtons) {
+        btn.setAttribute("aria-current", btn.dataset.view === valid ? "page" : "false");
+      }
+      try { localStorage.setItem("dumb_speaker_view", valid); } catch (_) {}
+      if (valid === "library") {
+        loadProfiles().then(loadBooks);
+      } else if (valid === "voices") {
+        loadTtsSettings();
+      } else if (valid === "reader" && !openBook && speakerPlayerStatus.book_id) {
+        openBookReader(speakerPlayerStatus.book_id, false);
+      }
+    }
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+    readerGoLibrary.addEventListener("click", () => switchView("library"));
+
     function syncRangeFallback(val) {
       if (!CSS.supports("accent-color", "auto")) {
         volumeRange.style.setProperty("--progress", `${val}%`);
@@ -461,15 +1737,17 @@
     function renderSelectedDevice() {
       const dev = devices.find((d) => d.id === deviceSelect.value);
       if (!dev) {
-        deviceMeta.textContent = "No speakers found on the LAN.";
+        deviceMeta.textContent = "No speakers found";
+        targetSpeakerLabel.textContent = "Google Speaker (none found)";
         return;
       }
-      deviceMeta.textContent = `${dev.model} • ${dev.ip} • ${dev.app} (${dev.player_state})`;
+      deviceMeta.textContent = `${dev.model} • ${dev.ip}`;
+      targetSpeakerLabel.textContent = `Google Speaker (${dev.name})`;
       volumeRange.value = dev.volume;
       volumeValue.textContent = `${dev.volume}%`;
       syncRangeFallback(dev.volume);
       muteBtn.setAttribute("aria-pressed", dev.muted ? "true" : "false");
-      muteBtn.textContent = dev.muted ? "Unmute" : "Mute";
+      muteBtn.textContent = dev.muted ? "🔇" : "🔊";
     }
 
     async function apiJson(url, options = {}) {
@@ -496,14 +1774,21 @@
         const prev = deviceSelect.value;
         devices = data.devices || [];
         deviceSelect.innerHTML = "";
-        for (const d of devices) {
+        if (!devices.length) {
           const opt = document.createElement("option");
-          opt.value = d.id;
-          opt.textContent = `${d.name} (${d.model})`;
+          opt.value = "";
+          opt.textContent = "No speakers found";
           deviceSelect.appendChild(opt);
-        }
-        if (prev && devices.some((d) => d.id === prev)) {
-          deviceSelect.value = prev;
+        } else {
+          for (const d of devices) {
+            const opt = document.createElement("option");
+            opt.value = d.id;
+            opt.textContent = `${d.name} (${d.model})`;
+            deviceSelect.appendChild(opt);
+          }
+          if (prev && devices.some((d) => d.id === prev)) {
+            deviceSelect.value = prev;
+          }
         }
         renderSelectedDevice();
         if (refresh) {
@@ -558,6 +1843,7 @@
 
     stopBtn.addEventListener("click", async () => {
       try {
+        stopBrowserPlayback();
         const data = await apiJson("/api/stop", {
           method: "POST",
           body: JSON.stringify({ device: selectedDeviceId() }),
@@ -565,11 +1851,14 @@
         const idx = devices.findIndex((d) => d.id === data.device.id);
         if (idx >= 0) devices[idx] = data.device;
         renderSelectedDevice();
+        refreshAudiobookStatus();
         setStatus("Playback stopped.");
       } catch (err) {
         setStatus(err.message, true);
       }
     });
+
+    // ---- SPEAK & PLAY AUDIO ----
 
     document.querySelectorAll("[data-phrase]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -642,28 +1931,33 @@
     });
 
     voiceSelect.addEventListener("change", () => {
-      try {
-        localStorage.setItem("dumb_speaker_voice", voiceSelect.value);
-      } catch (_) {}
+      try { localStorage.setItem("dumb_speaker_voice", voiceSelect.value); } catch (_) {}
     });
+
+    function populateVoiceSelect(selectEl, selectedVal = "auto") {
+      selectEl.innerHTML = '<option value="auto">Auto (detect English / Ukrainian)</option>';
+      for (const v of voicesList) {
+        const opt = document.createElement("option");
+        opt.value = v.id;
+        opt.textContent = v.label || v.id;
+        selectEl.appendChild(opt);
+      }
+      if (selectedVal && Array.from(selectEl.options).some((o) => o.value === selectedVal)) {
+        selectEl.value = selectedVal;
+      } else {
+        selectEl.value = "auto";
+      }
+    }
 
     async function loadVoices() {
       try {
         const data = await apiJson("/api/voices");
-        const voices = data.voices || [];
-        voiceSelect.innerHTML = '<option value="auto">Auto (detect English / Ukrainian)</option>';
-        for (const v of voices) {
-          const opt = document.createElement("option");
-          opt.value = v.id;
-          opt.textContent = v.label || v.id;
-          voiceSelect.appendChild(opt);
-        }
-        try {
-          const saved = localStorage.getItem("dumb_speaker_voice");
-          if (saved && Array.from(voiceSelect.options).some((o) => o.value === saved)) {
-            voiceSelect.value = saved;
-          }
-        } catch (_) {}
+        voicesList = data.voices || [];
+        let saved = "auto";
+        try { saved = localStorage.getItem("dumb_speaker_voice") || "auto"; } catch (_) {}
+        populateVoiceSelect(voiceSelect, saved);
+        populateVoiceSelect(bookVoice, "auto");
+        populateVoiceSelect(readerVoice, openBook?.voice || "auto");
         if (Array.isArray(data.engines) && !data.engines.includes("sapi")) {
           const sapiInput = document.getElementById("engine-sapi");
           if (sapiInput?.parentElement) sapiInput.parentElement.hidden = true;
@@ -673,11 +1967,31 @@
       }
     }
 
+    // ---- POMODORO ----
+
     function formatClock(totalSeconds) {
       const secs = Math.max(0, Number(totalSeconds) || 0);
       const m = Math.floor(secs / 60);
       const s = secs % 60;
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function formatDurationHuman(totalSeconds) {
+      const secs = Math.max(0, Math.round(Number(totalSeconds) || 0));
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m} min`;
+      return `${secs}s`;
+    }
+
+    function formatTimeAgo(epochSec) {
+      if (!epochSec) return "Never listened";
+      const diff = Math.max(0, Math.floor(Date.now() / 1000 - epochSec));
+      if (diff < 60) return "Just now";
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return `${Math.floor(diff / 86400)}d ago`;
     }
 
     function renderPomodoro(st) {
@@ -687,6 +2001,7 @@
         pomoPause.textContent = "Pause";
         pomoPause.disabled = true;
         pomoStop.disabled = true;
+        navPomoPill.hidden = true;
         return;
       }
       const phaseLabel =
@@ -695,11 +2010,14 @@
           : st.state === "break"
             ? "Break"
             : `Paused (${st.paused_from || ""})`;
+      const clockStr = formatClock(st.remaining_seconds);
       pomoBadge.textContent = `${phaseLabel} • Cycle ${st.cycle}/${st.total_cycles}`;
-      pomoClock.textContent = formatClock(st.remaining_seconds);
+      pomoClock.textContent = clockStr;
       pomoPause.textContent = st.state === "paused" ? "Resume" : "Pause";
       pomoPause.disabled = false;
       pomoStop.disabled = false;
+      navPomoPill.textContent = clockStr;
+      navPomoPill.hidden = false;
     }
 
     async function refreshPomodoro() {
@@ -752,10 +2070,1226 @@
       }
     });
 
+    // ---- LOCAL ACCOUNT & LIBRARY ----
+
+    async function loadProfiles() {
+      try {
+        const data = await apiJson("/api/profiles");
+        profiles = data.profiles || [];
+        if (!profiles.some((p) => p.id === currentProfileId) && profiles.length) {
+          currentProfileId = profiles[0].id;
+        }
+        profileSelect.innerHTML = "";
+        for (const p of profiles) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          profileSelect.appendChild(opt);
+        }
+        profileSelect.value = currentProfileId;
+        const active = profiles.find((p) => p.id === currentProfileId);
+        if (active) {
+          statTotal.textContent = active.total_books;
+          statProgress.textContent = active.in_progress_books;
+          statDone.textContent = active.completed_books;
+          navBookCount.textContent = active.total_books;
+        }
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    profileSelect.addEventListener("change", () => {
+      currentProfileId = profileSelect.value;
+      try { localStorage.setItem("dumb_speaker_profile", currentProfileId); } catch (_) {}
+      loadProfiles().then(loadBooks);
+    });
+
+    renameProfileBtn.addEventListener("click", async () => {
+      const active = profiles.find((p) => p.id === currentProfileId);
+      const nextName = prompt("Rename your local profile:", active?.name || "My Library");
+      if (!nextName || !nextName.trim()) return;
+      try {
+        await apiJson(`/api/profiles/${encodeURIComponent(currentProfileId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ name: nextName.trim() }),
+        });
+        await loadProfiles();
+        setStatus(`Profile renamed to "${nextName.trim()}".`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    newProfileBtn.addEventListener("click", async () => {
+      const name = prompt("New local profile name (no password needed):");
+      if (!name || !name.trim()) return;
+      try {
+        const res = await apiJson("/api/profiles", {
+          method: "POST",
+          body: JSON.stringify({ name: name.trim() }),
+        });
+        currentProfileId = res.profile.id;
+        try { localStorage.setItem("dumb_speaker_profile", currentProfileId); } catch (_) {}
+        await loadProfiles();
+        await loadBooks();
+        setStatus(`Switched to new profile "${res.profile.name}".`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    function selectFilterTab(tabEl) {
+      currentFilter = tabEl.dataset.filter || "all";
+      for (const t of filterTabs) {
+        const active = t === tabEl;
+        t.setAttribute("aria-selected", active ? "true" : "false");
+        t.toggleAttribute("focusgroupstart", active);
+      }
+      booksList.setAttribute("aria-labelledby", tabEl.id);
+      tabEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+      renderBooksList();
+    }
+
+    filterTabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => selectFilterTab(tab));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const dir = e.key === "ArrowRight" ? 1 : -1;
+          const next = filterTabs[(idx + dir + filterTabs.length) % filterTabs.length];
+          next.focus();
+          selectFilterTab(next);
+        }
+      });
+    });
+
+    async function loadBooks() {
+      try {
+        const data = await apiJson(`/api/books?profile_id=${encodeURIComponent(currentProfileId)}`);
+        books = data.books || [];
+        if (books.length === 0) {
+          uploadBookDetails.open = true;
+        }
+        if (data.profile) {
+          statTotal.textContent = data.profile.total_books;
+          statProgress.textContent = data.profile.in_progress_books;
+          statDone.textContent = data.profile.completed_books;
+          navBookCount.textContent = data.profile.total_books;
+        }
+        renderBooksList();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    function statusLabel(st) {
+      if (st === "in_progress") return "In Progress";
+      if (st === "completed") return "Finished";
+      return "Not Started";
+    }
+
+    function renderBooksList() {
+      const filtered = currentFilter === "all"
+        ? books
+        : books.filter((b) => b.status === currentFilter);
+
+      bookshelfCount.textContent = `${filtered.length} book${filtered.length === 1 ? "" : "s"}`;
+      booksList.innerHTML = "";
+
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = books.length
+          ? "No books in this filter yet."
+          : "No books uploaded yet. Open '+ Upload PDF or Ebook' above to add your first book!";
+        booksList.appendChild(empty);
+        return;
+      }
+
+      for (const b of filtered) {
+        const item = document.createElement("article");
+        item.className = "book-item" + (openBook && openBook.id === b.id ? " active-book" : "");
+
+        const top = document.createElement("div");
+        top.className = "row-between";
+
+        const titleWrap = document.createElement("div");
+        const titleEl = document.createElement("h3");
+        titleEl.textContent = b.title;
+        titleWrap.appendChild(titleEl);
+        if (b.author) {
+          const auth = document.createElement("div");
+          auth.className = "meta";
+          auth.textContent = b.author;
+          titleWrap.appendChild(auth);
+        }
+
+        const badges = document.createElement("div");
+        badges.className = "badges";
+        badges.innerHTML = `
+          <span class="badge">${b.file_format}</span>
+          <span class="badge">${b.language}</span>
+          <span class="badge status-${b.status}">${statusLabel(b.status)}</span>
+        `;
+
+        top.appendChild(titleWrap);
+        top.appendChild(badges);
+        item.appendChild(top);
+
+        const prog = document.createElement("progress");
+        prog.max = 100;
+        prog.value = b.progress_percent;
+        prog.setAttribute("aria-label", `${b.title} progress ${b.progress_percent}%`);
+        item.appendChild(prog);
+
+        const mem = document.createElement("div");
+        mem.className = "meta";
+        const whereText = b.status === "new"
+          ? `Ready • ${b.total_chunks} segments • ~${formatDurationHuman(b.estimated_seconds)}`
+          : b.status === "completed"
+            ? `Finished (${b.total_chunks} segments) • ${formatTimeAgo(b.last_listened_at)}`
+            : `Stopped at ${b.current_chapter || "Segment"} (${b.current_chunk + 1}/${b.total_chunks}, ${b.progress_percent}%) • ${formatTimeAgo(b.last_listened_at)}`;
+        mem.textContent = whereText;
+        item.appendChild(mem);
+
+        if (b.current_preview) {
+          const prev = document.createElement("p");
+          prev.className = "book-preview";
+          prev.textContent = `“${b.current_preview}…”`;
+          item.appendChild(prev);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+        actions.style.marginTop = "auto";
+
+        const listenBtn = document.createElement("button");
+        listenBtn.type = "button";
+        listenBtn.className = "primary small";
+        listenBtn.textContent = b.status === "in_progress"
+          ? "▶ Continue"
+          : b.status === "completed"
+            ? "↻ Listen Again"
+            : "▶ Listen";
+        listenBtn.addEventListener("click", async () => {
+          await openBookReader(b.id, true);
+          startReadingCurrentBook();
+        });
+
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "small";
+        openBtn.textContent = "Open Reader";
+        openBtn.addEventListener("click", () => openBookReader(b.id, true));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Delete "${b.title}" and its saved progress?`)) return;
+          try {
+            if (openBook && openBook.id === b.id) {
+              stopBrowserPlayback();
+              openBook = null;
+              readerCard.hidden = true;
+              exportBookDetails.hidden = true;
+              readerEmpty.hidden = false;
+            }
+            await apiJson(`/api/books/${encodeURIComponent(b.id)}`, { method: "DELETE" });
+            await loadProfiles();
+            await loadBooks();
+            setStatus(`Deleted "${b.title}".`);
+          } catch (err) {
+            setStatus(err.message, true);
+          }
+        });
+
+        actions.appendChild(listenBtn);
+        actions.appendChild(openBtn);
+        actions.appendChild(delBtn);
+        item.appendChild(actions);
+
+        booksList.appendChild(item);
+      }
+    }
+
+    uploadBookForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = bookFile.files?.[0];
+      if (!file) {
+        setStatus("Please choose a PDF or ebook file.", true);
+        return;
+      }
+
+      uploadBookSubmit.disabled = true;
+      uploadProgressWrap.hidden = false;
+      setStatus(`Uploading and extracting "${file.name}"...`);
+
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("profile_id", currentProfileId);
+        if (bookTitle.value.trim()) fd.append("title", bookTitle.value.trim());
+        fd.append("voice", bookVoice.value || "auto");
+        fd.append("speed", bookSpeed.value || "1");
+
+        const resp = await fetch("/api/books/upload", { method: "POST", body: fd });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
+
+        bookFile.value = "";
+        bookTitle.value = "";
+        uploadBookDetails.open = false;
+        await loadProfiles();
+        await loadBooks();
+        await openBookReader(data.book.id, true);
+        setStatus(`Added "${data.book.title}" (${data.book.total_chunks} segments, ~${formatDurationHuman(data.book.estimated_seconds)}).`);
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        uploadBookSubmit.disabled = false;
+        uploadProgressWrap.hidden = true;
+      }
+    });
+
+    // ---- AUDIOBOOK READER & PLAYBACK ----
+
+    async function openBookReader(bookId, navigate = true) {
+      try {
+        const data = await apiJson(`/api/books/${encodeURIComponent(bookId)}`);
+        openBook = data.book;
+        liveChunkRendered = -1;
+        readerEmpty.hidden = true;
+        readerCard.hidden = false;
+        exportBookDetails.hidden = false;
+        exportStartInput.value = "1";
+        exportEndInput.value = String(openBook.total_chunks || 1);
+        renderReaderHeader();
+        await loadReaderChunksWindow(openBook.current_chunk);
+        loadBookExports(openBook.id);
+        renderBooksList();
+        if (navigate) switchView("reader");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    function renderReaderHeader() {
+      if (!openBook) return;
+      readerTitle.textContent = openBook.title;
+      const authorPart = openBook.author ? `${openBook.author} • ` : "";
+      readerSubtitle.textContent = `${authorPart}${openBook.file_format.toUpperCase()} • ${openBook.total_chunks} segments • ~${formatDurationHuman(openBook.estimated_seconds)}`;
+
+      readerChapter.innerHTML = "";
+      for (const ch of openBook.chapters || []) {
+        const opt = document.createElement("option");
+        opt.value = ch.start_chunk;
+        opt.textContent = ch.title;
+        readerChapter.appendChild(opt);
+      }
+      syncChapterDropdown(openBook.current_chunk);
+
+      populateVoiceSelect(readerVoice, openBook.voice || "auto");
+      readerSpeed.value = String(openBook.speed || 1);
+      if (!readerSpeed.value) readerSpeed.value = "1";
+
+      readerScrub.max = Math.max(0, openBook.total_chunks - 1);
+      readerScrub.value = openBook.current_chunk;
+      updateReaderProgressUI(openBook.current_chunk, openBook.current_chapter);
+      renderBookmarks();
+    }
+
+    function syncChapterDropdown(chunkIdx) {
+      if (!openBook || !openBook.chapters?.length) return;
+      let activeStart = openBook.chapters[0].start_chunk;
+      for (const ch of openBook.chapters) {
+        if (ch.start_chunk <= chunkIdx) activeStart = ch.start_chunk;
+        else break;
+      }
+      readerChapter.value = String(activeStart);
+    }
+
+    function updateReaderProgressUI(chunkIdx, chapterName = "") {
+      if (!openBook) return;
+      const total = Math.max(1, openBook.total_chunks);
+      const pct = Math.round((chunkIdx / total) * 1000) / 10;
+      readerProgress.value = pct;
+      readerScrub.value = chunkIdx;
+      const chLabel = chapterName || openBook.current_chapter || "";
+      readerPositionLabel.textContent = `${chLabel ? chLabel + " • " : ""}Segment ${chunkIdx + 1} / ${openBook.total_chunks}`;
+      readerPercentLabel.textContent = `${pct}%`;
+      syncChapterDropdown(chunkIdx);
+    }
+
+    async function loadReaderChunksWindow(centerIdx) {
+      if (!openBook) return;
+      const start = Math.max(0, centerIdx - 3);
+      const data = await apiJson(
+        `/api/books/${encodeURIComponent(openBook.id)}/chunks?start=${start}&limit=25`
+      );
+      openBookChunks = data.chunks || [];
+      renderReaderChunks(centerIdx);
+    }
+
+    function renderLiveSpotlight(chunk) {
+      if (!chunk) {
+        liveReadChapter.textContent = "";
+        liveReadText.textContent = "";
+        liveWordSpans = [];
+        liveWordWeights = [];
+        liveTotalWeight = 1;
+        liveChunkRendered = -1;
+        return;
+      }
+      if (liveChunkRendered === chunk.index && liveWordSpans.length > 0) {
+        return;
+      }
+      liveChunkRendered = chunk.index;
+      liveReadChapter.textContent = `${chunk.chapter_title} • Segment ${chunk.index + 1}`;
+      liveReadText.innerHTML = "";
+      liveWordSpans = [];
+      liveWordWeights = [];
+
+      const tokens = chunk.text.split(/(\s+)/);
+      let acc = 0;
+      for (const tok of tokens) {
+        if (!tok) continue;
+        if (/^\s+$/.test(tok)) {
+          liveReadText.appendChild(document.createTextNode(tok));
+          continue;
+        }
+        const span = document.createElement("span");
+        span.className = "rw";
+        span.textContent = tok;
+        span.title = "Click to start reading from here";
+        const wordStart = acc;
+        span.addEventListener("click", () => {
+          if (!openBook) return;
+          const ratio = Math.max(0, Math.min(0.98, wordStart / liveTotalWeight));
+          updateLiveHighlight(ratio);
+          startReadingCurrentBook(chunk.index, { offsetRatio: ratio });
+        });
+        liveReadText.appendChild(span);
+        const w = Math.max(2, tok.length) + (/[.!?,;:—]$/.test(tok) ? 4 : 0);
+        liveWordSpans.push(span);
+        liveWordWeights.push({ start: acc, end: acc + w });
+        acc += w;
+      }
+      liveTotalWeight = Math.max(1, acc);
+    }
+
+    function updateLiveHighlight(ratio) {
+      if (!liveWordSpans.length) return;
+      if (ratio === null || ratio < 0) {
+        for (const s of liveWordSpans) {
+          s.classList.remove("spoken", "active");
+        }
+        return;
+      }
+      const pos = Math.max(0, Math.min(1, ratio)) * liveTotalWeight;
+      for (let i = 0; i < liveWordSpans.length; i++) {
+        const { start, end } = liveWordWeights[i];
+        const span = liveWordSpans[i];
+        if (pos >= end) {
+          span.classList.add("spoken");
+          span.classList.remove("active");
+        } else if (pos >= start) {
+          span.classList.add("active");
+          span.classList.remove("spoken");
+        } else {
+          span.classList.remove("spoken", "active");
+        }
+      }
+    }
+
+    function tickLiveReadAlong() {
+      if (!openBook || readerCard.hidden) return;
+
+      if (browserPlaying && !browserAudio.paused && browserAudio.duration > 0) {
+        liveReadBadge.textContent = "Reading Aloud (Browser)";
+        updateLiveHighlight(browserAudio.currentTime / browserAudio.duration);
+        return;
+      }
+
+      if (
+        speakerPlayerStatus.book_id === openBook.id &&
+        speakerPlayerStatus.state === "playing" &&
+        speakerSyncDuration > 0
+      ) {
+        liveReadBadge.textContent = `Reading Aloud (${speakerPlayerStatus.device_name || "Speaker"})`;
+        const estElapsed = speakerSyncElapsed + (performance.now() - speakerSyncAtMs) / 1000;
+        updateLiveHighlight(estElapsed / speakerSyncDuration);
+        return;
+      }
+
+      if (speakerPlayerStatus.book_id === openBook.id && speakerPlayerStatus.state === "synthesizing") {
+        liveReadBadge.textContent = "Synthesizing...";
+        return;
+      }
+
+      if (speakerPlayerStatus.book_id === openBook.id && speakerPlayerStatus.state === "paused" && speakerSyncDuration > 0) {
+        liveReadBadge.textContent = "Current Passage (Paused)";
+        updateLiveHighlight(speakerSyncElapsed / speakerSyncDuration);
+        return;
+      }
+
+      liveReadBadge.textContent = "Current Passage (Paused)";
+    }
+
+    setInterval(tickLiveReadAlong, 90);
+
+    function renderReaderChunks(activeIdx) {
+      readerChunks.innerHTML = "";
+      let activeBtn = null;
+      let activeChunk = null;
+      for (const c of openBookChunks) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chunk-btn" + (c.index === activeIdx ? " current" : "");
+        btn.dataset.chunkIndex = c.index;
+
+        const lbl = document.createElement("span");
+        lbl.className = "chunk-label";
+        lbl.textContent = `${c.chapter_title} • Segment ${c.index + 1}`;
+        const body = document.createElement("span");
+        body.className = "chunk-text";
+        body.textContent = c.text;
+        btn.appendChild(lbl);
+        btn.appendChild(body);
+
+        btn.addEventListener("click", () => jumpToChunk(c.index, true));
+        readerChunks.appendChild(btn);
+        if (c.index === activeIdx) {
+          activeBtn = btn;
+          activeChunk = c;
+        }
+      }
+      renderLiveSpotlight(activeChunk);
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    function renderBookmarks() {
+      const bms = openBook?.bookmarks || [];
+      readerBookmarksWrap.hidden = bms.length === 0;
+      readerBookmarks.innerHTML = "";
+      for (const bm of bms) {
+        const row = document.createElement("div");
+        row.className = "bookmark-item";
+
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "small";
+        jumpBtn.style.border = "0";
+        jumpBtn.style.background = "transparent";
+        jumpBtn.style.textAlign = "left";
+        jumpBtn.textContent = `★ ${bm.label}`;
+        jumpBtn.addEventListener("click", () => jumpToChunk(bm.chunk_index, true));
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "small danger";
+        rmBtn.textContent = "×";
+        rmBtn.setAttribute("aria-label", `Remove bookmark ${bm.label}`);
+        rmBtn.addEventListener("click", async () => {
+          try {
+            await apiJson(`/api/bookmarks/${encodeURIComponent(bm.id)}`, { method: "DELETE" });
+            openBook.bookmarks = openBook.bookmarks.filter((x) => x.id !== bm.id);
+            renderBookmarks();
+          } catch (err) {
+            setStatus(err.message, true);
+          }
+        });
+
+        row.appendChild(jumpBtn);
+        row.appendChild(rmBtn);
+        readerBookmarks.appendChild(row);
+      }
+    }
+
+    async function saveBookProgress(chunkIdx, status = null, currentOffset = null) {
+      if (!openBook) return;
+      const voice = readerVoice.value || "auto";
+      const speed = Number(readerSpeed.value) || 1.0;
+      const payload = { current_chunk: chunkIdx, status, voice, speed };
+      if (currentOffset !== null && currentOffset !== undefined) {
+        payload.current_offset = Math.max(0, Number(currentOffset) || 0);
+      }
+      const res = await apiJson(`/api/books/${encodeURIComponent(openBook.id)}/progress`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      openBook = res.book;
+      updateReaderProgressUI(openBook.current_chunk, openBook.current_chapter);
+      renderBottomPlayer();
+      loadBooks();
+    }
+
+    function buildChunkAudioUrl(bookId, chunkIdx) {
+      const voice = encodeURIComponent(readerVoice.value || "auto");
+      const speed = encodeURIComponent(readerSpeed.value || "1");
+      return `/api/books/${encodeURIComponent(bookId)}/chunks/${chunkIdx}/audio?voice=${voice}&speed=${speed}`;
+    }
+
+    async function playChunkInBrowser(chunkIdx, opts = {}) {
+      if (!openBook) return;
+      const { offsetSeconds = null, offsetRatio = null } = opts;
+      browserPlaying = true;
+      browserChunkIndex = chunkIdx;
+      browserAudio.hidden = false;
+      setStatus(`Synthesizing segment ${chunkIdx + 1} / ${openBook.total_chunks}...`);
+
+      const saveOffset = offsetSeconds !== null ? offsetSeconds : (chunkIdx === openBook.current_chunk ? openBook.current_offset || 0 : 0);
+      await saveBookProgress(chunkIdx, "in_progress", saveOffset);
+      if (!openBookChunks.some((c) => c.index === chunkIdx)) {
+        await loadReaderChunksWindow(chunkIdx);
+      } else {
+        renderReaderChunks(chunkIdx);
+      }
+
+      const audioUrl = buildChunkAudioUrl(openBook.id, chunkIdx);
+      const sameSrc = browserAudio.src && browserAudio.src.endsWith(audioUrl);
+      if (!sameSrc) {
+        browserAudio.src = audioUrl;
+      }
+
+      const applySeek = () => {
+        if (offsetRatio !== null && browserAudio.duration > 0) {
+          browserAudio.currentTime = Math.max(0, Math.min(browserAudio.duration - 0.25, offsetRatio * browserAudio.duration));
+        } else if (saveOffset > 0.25 && browserAudio.duration > 0) {
+          browserAudio.currentTime = Math.max(0, Math.min(browserAudio.duration - 0.25, saveOffset));
+        }
+      };
+
+      if (browserAudio.readyState >= 1) {
+        applySeek();
+      } else {
+        browserAudio.addEventListener("loadedmetadata", applySeek, { once: true });
+      }
+
+      try {
+        await browserAudio.play();
+        renderBottomPlayer();
+        setStatus(`Listening to "${openBook.title}" (Segment ${chunkIdx + 1}/${openBook.total_chunks}) in browser.`);
+        if (chunkIdx + 1 < openBook.total_chunks) {
+          fetch(buildChunkAudioUrl(openBook.id, chunkIdx + 1)).catch(() => {});
+        }
+      } catch (err) {
+        browserPlaying = false;
+        renderBottomPlayer();
+        setStatus(`Browser playback error: ${err.message}`, true);
+      }
+    }
+
+    function stopBrowserPlayback() {
+      browserPlaying = false;
+      browserAudio.pause();
+      browserAudio.removeAttribute("src");
+      browserAudio.load();
+      browserAudio.hidden = true;
+      renderBottomPlayer();
+    }
+
+    browserAudio.addEventListener("ended", async () => {
+      if (!browserPlaying || !openBook) return;
+      const nextIdx = browserChunkIndex + 1;
+      if (nextIdx >= openBook.total_chunks) {
+        browserPlaying = false;
+        await saveBookProgress(openBook.total_chunks - 1, "completed", 0);
+        setStatus(`Finished "${openBook.title}"!`);
+        return;
+      }
+      playChunkInBrowser(nextIdx, { offsetSeconds: 0 });
+    });
+
+    async function startReadingCurrentBook(chunkOverride = null, opts = {}) {
+      if (!openBook) return;
+      const { offsetSeconds = null, offsetRatio = null } = opts;
+      const target = selectedListenTarget();
+      const startIdx = chunkOverride !== null
+        ? chunkOverride
+        : (openBook.status === "completed" ? 0 : openBook.current_chunk);
+
+      if (target === "browser") {
+        if (speakerPlayerStatus.state === "playing" || speakerPlayerStatus.state === "synthesizing") {
+          await apiJson("/api/audiobook/pause", { method: "POST" }).catch(() => {});
+        }
+        await playChunkInBrowser(startIdx, { offsetSeconds, offsetRatio });
+        return;
+      }
+
+      stopBrowserPlayback();
+      const voice = readerVoice.value && readerVoice.value !== "auto" ? readerVoice.value : null;
+      const speed = Number(readerSpeed.value) || 1.0;
+      setStatus(`Starting "${openBook.title}" on speaker...`);
+      try {
+        const body = {
+          book_id: openBook.id,
+          chunk_index: startIdx,
+          device: selectedDeviceId(),
+          voice,
+          speed,
+        };
+        if (offsetRatio !== null) body.offset_ratio = offsetRatio;
+        else if (offsetSeconds !== null) body.offset_seconds = offsetSeconds;
+
+        const st = await apiJson("/api/audiobook/play", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        renderAudiobookStatus(st);
+        setStatus(`Playing "${st.book_title}" on ${st.device_name}.`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function pauseReading() {
+      if (browserPlaying || (!browserAudio.paused && !browserAudio.hidden)) {
+        browserPlaying = false;
+        browserAudio.pause();
+        const posSec = Number(browserAudio.currentTime || 0);
+        if (openBook) {
+          await saveBookProgress(browserChunkIndex, "in_progress", posSec);
+          setStatus(`Paused & saved "${openBook.title}" at segment ${browserChunkIndex + 1} (${Math.round(posSec)}s).`);
+        }
+        renderBottomPlayer();
+        return;
+      }
+      try {
+        const st = await apiJson("/api/audiobook/pause", { method: "POST" });
+        renderAudiobookStatus(st);
+        await loadBooks();
+        setStatus(`Paused & saved "${st.book_title || "book"}" at segment ${(st.chunk_index || 0) + 1} (${Math.round(st.chunk_elapsed || 0)}s).`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function jumpToChunk(chunkIdx, autoplay = false) {
+      if (!openBook) return;
+      const clamped = Math.max(0, Math.min(openBook.total_chunks - 1, Number(chunkIdx)));
+      if (autoplay || browserPlaying || (speakerPlayerStatus.book_id === openBook.id && speakerPlayerStatus.state === "playing")) {
+        await startReadingCurrentBook(clamped, { offsetSeconds: 0 });
+      } else {
+        await saveBookProgress(clamped, "in_progress", 0);
+        if (!openBookChunks.some((c) => c.index === clamped)) {
+          await loadReaderChunksWindow(clamped);
+        } else {
+          renderReaderChunks(clamped);
+        }
+        setStatus(`Saved position at segment ${clamped + 1}.`);
+      }
+    }
+
+    readerPlay.addEventListener("click", () => startReadingCurrentBook());
+    readerPause.addEventListener("click", pauseReading);
+    readerPrev.addEventListener("click", () => {
+      if (!openBook) return;
+      jumpToChunk(Math.max(0, openBook.current_chunk - 1), browserPlaying || speakerPlayerStatus.state === "playing");
+    });
+    readerNext.addEventListener("click", () => {
+      if (!openBook) return;
+      jumpToChunk(Math.min(openBook.total_chunks - 1, openBook.current_chunk + 1), browserPlaying || speakerPlayerStatus.state === "playing");
+    });
+    readerChapter.addEventListener("change", () => jumpToChunk(Number(readerChapter.value), false));
+    readerScrub.addEventListener("change", () => jumpToChunk(Number(readerScrub.value), false));
+    readerVoice.addEventListener("change", () => { if (openBook) saveBookProgress(openBook.current_chunk); });
+    readerSpeed.addEventListener("change", () => { if (openBook) saveBookProgress(openBook.current_chunk); });
+    readerClose.addEventListener("click", () => switchView("library"));
+    readerBookmark.addEventListener("click", async () => {
+      if (!openBook) return;
+      const note = prompt("Optional bookmark label (leave blank for automatic):", "");
+      if (note === null) return;
+      try {
+        const res = await apiJson(`/api/books/${encodeURIComponent(openBook.id)}/bookmarks`, {
+          method: "POST",
+          body: JSON.stringify({ chunk_index: openBook.current_chunk, label: note }),
+        });
+        openBook.bookmarks = [...(openBook.bookmarks || []), res.bookmark];
+        renderBookmarks();
+        setStatus(`Bookmarked segment ${openBook.current_chunk + 1}.`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    // ---- SPOTIFY / YT MUSIC STYLE BOTTOM PLAYER BAR ----
+
+    function renderBottomPlayer() {
+      const spActive = speakerPlayerStatus && speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle";
+      const brActive = openBook && (browserPlaying || (!browserAudio.hidden && browserAudio.src));
+
+      const show = Boolean(spActive || brActive);
+      bottomPlayer.hidden = !show;
+      document.body.classList.toggle("has-player", show);
+      if (!show) return;
+
+      if (brActive && !spActive) {
+        const pct = openBook.total_chunks > 0 ? Math.round((browserChunkIndex / openBook.total_chunks) * 1000) / 10 : 0;
+        bpProgress.value = pct;
+        bpTitle.textContent = openBook.title;
+        bpMeta.textContent = `${browserPlaying && !browserAudio.paused ? "Playing in Browser" : "Paused (Browser)"} • ${openBook.current_chapter ? openBook.current_chapter + " • " : ""}Segment ${browserChunkIndex + 1}/${openBook.total_chunks} (${pct}%)`;
+        bpToggle.textContent = browserPlaying && !browserAudio.paused ? "⏸" : "▶";
+        return;
+      }
+
+      const st = speakerPlayerStatus;
+      bpProgress.value = st.progress_percent || 0;
+      bpTitle.textContent = st.book_title || "Audiobook";
+      const stateText = st.state === "synthesizing"
+        ? "Synthesizing..."
+        : st.state === "paused"
+          ? "Paused (saved)"
+          : `Playing on ${st.device_name || "speaker"}`;
+      bpMeta.textContent = `${stateText} • ${st.chapter_title ? st.chapter_title + " • " : ""}Segment ${st.chunk_index + 1}/${st.total_chunks} (${st.progress_percent}%)`;
+      bpToggle.textContent = st.state === "paused" ? "▶" : "⏸";
+    }
+
+    function renderAudiobookStatus(st) {
+      speakerPlayerStatus = st || { state: "idle", book_id: null };
+      renderBottomPlayer();
+
+      const active = st && st.book_id && st.state !== "idle";
+      if (!active) return;
+
+      speakerSyncAtMs = performance.now();
+      speakerSyncElapsed = Number(st.chunk_elapsed || 0);
+      speakerSyncDuration = Number(st.chunk_duration || 0);
+
+      if (openBook && openBook.id === st.book_id && !browserPlaying) {
+        if (openBook.current_chunk !== st.chunk_index) {
+          openBook.current_chunk = st.chunk_index;
+          openBook.current_chapter = st.chapter_title;
+          liveChunkRendered = -1;
+          updateReaderProgressUI(st.chunk_index, st.chapter_title);
+          if (!openBookChunks.some((c) => c.index === st.chunk_index)) {
+            loadReaderChunksWindow(st.chunk_index);
+          } else {
+            renderReaderChunks(st.chunk_index);
+          }
+          loadBooks();
+        }
+      }
+    }
+
+    async function refreshAudiobookStatus() {
+      try {
+        const st = await apiJson("/api/audiobook/status");
+        renderAudiobookStatus(st);
+      } catch (_) {}
+    }
+
+    async function openActiveInReader() {
+      const targetId = speakerPlayerStatus.book_id || openBook?.id;
+      if (!targetId) return;
+      await openBookReader(targetId, true);
+    }
+
+    bpOpen.addEventListener("click", openActiveInReader);
+    bpOpenBtn.addEventListener("click", openActiveInReader);
+
+    bpToggle.addEventListener("click", async () => {
+      if (browserPlaying || (!browserAudio.hidden && browserAudio.src && !(speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle"))) {
+        if (browserPlaying && !browserAudio.paused) await pauseReading();
+        else await startReadingCurrentBook();
+        return;
+      }
+      try {
+        const endpoint = speakerPlayerStatus.state === "paused"
+          ? "/api/audiobook/resume"
+          : "/api/audiobook/pause";
+        const st = await apiJson(endpoint, {
+          method: "POST",
+          body: JSON.stringify({ device: selectedDeviceId() }),
+        });
+        renderAudiobookStatus(st);
+        loadBooks();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    bpPrev.addEventListener("click", async () => {
+      if (browserPlaying && openBook) {
+        jumpToChunk(Math.max(0, browserChunkIndex - 1), true);
+        return;
+      }
+      if (!speakerPlayerStatus.book_id) return;
+      try {
+        const nextIdx = Math.max(0, (speakerPlayerStatus.chunk_index || 0) - 1);
+        const st = await apiJson("/api/audiobook/seek", {
+          method: "POST",
+          body: JSON.stringify({ book_id: speakerPlayerStatus.book_id, chunk_index: nextIdx, device: selectedDeviceId() }),
+        });
+        renderAudiobookStatus(st);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    bpNext.addEventListener("click", async () => {
+      if (browserPlaying && openBook) {
+        jumpToChunk(Math.min(openBook.total_chunks - 1, browserChunkIndex + 1), true);
+        return;
+      }
+      if (!speakerPlayerStatus.book_id) return;
+      try {
+        const nextIdx = Math.min((speakerPlayerStatus.total_chunks || 1) - 1, (speakerPlayerStatus.chunk_index || 0) + 1);
+        const st = await apiJson("/api/audiobook/seek", {
+          method: "POST",
+          body: JSON.stringify({ book_id: speakerPlayerStatus.book_id, chunk_index: nextIdx, device: selectedDeviceId() }),
+        });
+        renderAudiobookStatus(st);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    bpStop.addEventListener("click", async () => {
+      stopBrowserPlayback();
+      try {
+        const st = await apiJson("/api/audiobook/stop", { method: "POST" });
+        renderAudiobookStatus(st);
+        loadBooks();
+        setStatus("Audiobook stopped (position saved).");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    // ---- SINGLE-FILE AUDIOBOOK EXPORT ----
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`;
+      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function renderBookExports(data) {
+      if (!openBook || !data) return;
+      exportFormatWrap.hidden = !data.ffmpeg_available;
+      const job = data.job;
+      const files = data.exports || [];
+
+      if (job && job.status === "running") {
+        exportProgressWrap.hidden = false;
+        exportProgress.value = job.progress_percent || 0;
+        exportProgressLabel.textContent = `Generating segment ${job.done_chunks} / ${job.total_chunks} (${job.progress_percent}%)`;
+        exportEtaLabel.textContent = job.eta_seconds ? `ETA ~${formatDurationHuman(job.eta_seconds)}` : "Estimating...";
+        exportStartBtn.disabled = true;
+        exportCancelBtn.hidden = false;
+        exportSummaryBadge.textContent = `Generating ${job.progress_percent}%...`;
+        if (!exportPollTimer) {
+          exportPollTimer = setInterval(() => {
+            if (openBook) loadBookExports(openBook.id);
+          }, 1500);
+        }
+      } else {
+        if (exportPollTimer) {
+          clearInterval(exportPollTimer);
+          exportPollTimer = null;
+        }
+        exportStartBtn.disabled = false;
+        exportCancelBtn.hidden = true;
+        if (job && job.status === "failed") {
+          exportProgressWrap.hidden = false;
+          exportProgress.value = job.progress_percent || 0;
+          exportProgressLabel.textContent = `Failed: ${job.error || "Unknown error"}`;
+          exportEtaLabel.textContent = "";
+          exportSummaryBadge.textContent = "Export failed";
+        } else {
+          exportProgressWrap.hidden = true;
+          exportSummaryBadge.textContent = files.length
+            ? `${files.length} file${files.length === 1 ? "" : "s"} ready`
+            : "Export book to WAV";
+        }
+      }
+
+      exportFilesList.innerHTML = "";
+      if (!files.length) {
+        const empty = document.createElement("div");
+        empty.className = "meta";
+        empty.textContent = "No generated audio files for this book yet.";
+        exportFilesList.appendChild(empty);
+        return;
+      }
+
+      for (const f of files) {
+        const row = document.createElement("div");
+        row.className = "bookmark-item";
+        row.style.flexWrap = "wrap";
+
+        const info = document.createElement("div");
+        info.innerHTML = `<strong>${f.filename}</strong> <span class="meta">(${formatBytes(f.size_bytes)})</span>`;
+
+        const acts = document.createElement("div");
+        acts.className = "row";
+
+        const dl = document.createElement("a");
+        dl.href = f.download_url;
+        dl.download = f.filename;
+        dl.textContent = "Download";
+        dl.style.cssText = "display:inline-flex;align-items:center;min-height:34px;padding:0.25rem 0.7rem;border-radius:8px;background:var(--brand);color:#fff;font-size:0.84rem;font-weight:600;text-decoration:none;";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Delete exported file "${f.filename}"?`)) return;
+          try {
+            await apiJson(`/api/books/${encodeURIComponent(openBook.id)}/export/${encodeURIComponent(f.filename)}`, { method: "DELETE" });
+            loadBookExports(openBook.id);
+            setStatus(`Deleted "${f.filename}".`);
+          } catch (err) {
+            setStatus(err.message, true);
+          }
+        });
+
+        acts.appendChild(dl);
+        acts.appendChild(delBtn);
+        row.appendChild(info);
+        row.appendChild(acts);
+        exportFilesList.appendChild(row);
+      }
+    }
+
+    async function loadBookExports(bookId) {
+      try {
+        const data = await apiJson(`/api/books/${encodeURIComponent(bookId)}/export`);
+        if (openBook && openBook.id === bookId) {
+          renderBookExports(data);
+        }
+      } catch (_) {}
+    }
+
+    exportStartBtn.addEventListener("click", async () => {
+      if (!openBook) return;
+      const startSeg = Math.max(1, Number(exportStartInput.value) || 1);
+      const endSeg = Math.max(startSeg, Math.min(openBook.total_chunks, Number(exportEndInput.value) || openBook.total_chunks));
+      const voice = readerVoice.value && readerVoice.value !== "auto" ? readerVoice.value : null;
+      const speed = Number(readerSpeed.value) || 1.0;
+      const fmt = exportFormatSelect.value || "wav";
+
+      try {
+        const data = await apiJson(`/api/books/${encodeURIComponent(openBook.id)}/export`, {
+          method: "POST",
+          body: JSON.stringify({
+            voice,
+            speed,
+            start_chunk: startSeg - 1,
+            end_chunk: endSeg - 1,
+            output_format: fmt,
+          }),
+        });
+        renderBookExports(data);
+        setStatus(`Generating audio file for segments ${startSeg}–${endSeg}...`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    exportCancelBtn.addEventListener("click", async () => {
+      if (!openBook) return;
+      try {
+        const data = await apiJson(`/api/books/${encodeURIComponent(openBook.id)}/export/cancel`, { method: "POST" });
+        renderBookExports(data);
+        setStatus("Audio generation cancelled.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    // ---- LOCAL AI TTS & VOICE CLONING ----
+
+    const TTS_PRESETS = {
+      kokoro: { provider: "openai_compat", base_url: "http://127.0.0.1:8880", model: "kokoro", voice: "af_heart" },
+      chatterbox: { provider: "chatterbox", base_url: "http://127.0.0.1:8004", model: "chatterbox", voice: "default" },
+      xtts: { provider: "openai_compat", base_url: "http://127.0.0.1:8000", model: "tts-1-hd", voice: "alloy" },
+    };
+
+    document.querySelectorAll("[data-tts-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = TTS_PRESETS[btn.dataset.ttsPreset];
+        if (!p) return;
+        ttsEnabled.checked = true;
+        ttsProvider.value = p.provider;
+        ttsUrl.value = p.base_url;
+        ttsModel.value = p.model;
+        ttsVoice.value = p.voice;
+        ttsTestResult.textContent = "Preset filled — click Save Settings or Test Connection.";
+      });
+    });
+
+    function renderVoiceSamples(samples) {
+      voiceSamplesList.innerHTML = "";
+      if (!samples || !samples.length) {
+        const empty = document.createElement("div");
+        empty.className = "meta";
+        empty.textContent = "No voice samples uploaded yet.";
+        voiceSamplesList.appendChild(empty);
+        return;
+      }
+      for (const s of samples) {
+        const row = document.createElement("div");
+        row.className = "bookmark-item";
+        row.style.flexWrap = "wrap";
+
+        const info = document.createElement("div");
+        info.innerHTML = `<strong>${s.name}</strong> <span class="meta">(${Math.max(1, Math.round((s.size_bytes || 0) / 1024))} KB)</span>`;
+
+        const controls = document.createElement("div");
+        controls.className = "row";
+
+        const aud = document.createElement("audio");
+        aud.controls = true;
+        aud.preload = "metadata";
+        aud.src = `/api/tts/samples/${encodeURIComponent(s.id)}/audio`;
+        aud.style.height = "34px";
+        aud.style.maxWidth = "220px";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Delete voice sample "${s.name}"?`)) return;
+          try {
+            await apiJson(`/api/tts/samples/${encodeURIComponent(s.id)}`, { method: "DELETE" });
+            await loadTtsSettings();
+            await loadVoices();
+            setStatus(`Deleted voice sample "${s.name}".`);
+          } catch (err) {
+            setStatus(err.message, true);
+          }
+        });
+
+        controls.appendChild(aud);
+        controls.appendChild(delBtn);
+        row.appendChild(info);
+        row.appendChild(controls);
+        voiceSamplesList.appendChild(row);
+      }
+    }
+
+    async function loadTtsSettings() {
+      try {
+        const data = await apiJson("/api/tts/settings");
+        const cfg = data.settings || {};
+        ttsEnabled.checked = Boolean(cfg.enabled);
+        ttsDefault.checked = Boolean(cfg.use_as_default);
+        ttsUrl.value = cfg.base_url || "http://127.0.0.1:8880";
+        ttsProvider.value = cfg.provider || "openai_compat";
+        ttsModel.value = cfg.model || "kokoro";
+        ttsVoice.value = cfg.voice || "af_heart";
+        aiTtsSummaryBadge.textContent = cfg.enabled
+          ? `Connected: ${cfg.provider === "chatterbox" ? "Chatterbox" : cfg.model || "Local AI"}`
+          : "Kokoro • XTTS";
+        renderVoiceSamples(data.samples || []);
+      } catch (_) {}
+    }
+
+    aiTtsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiJson("/api/tts/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            enabled: ttsEnabled.checked,
+            use_as_default: ttsDefault.checked,
+            provider: ttsProvider.value,
+            base_url: ttsUrl.value.trim(),
+            model: ttsModel.value.trim(),
+            voice: ttsVoice.value.trim(),
+          }),
+        });
+        await loadTtsSettings();
+        await loadVoices();
+        ttsTestResult.textContent = "Saved!";
+        setStatus(`Local AI TTS settings saved (${res.settings.enabled ? "enabled" : "disabled"}).`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    ttsTestBtn.addEventListener("click", async () => {
+      const url = ttsUrl.value.trim();
+      if (!url) {
+        ttsTestResult.textContent = "Enter a Server URL first.";
+        return;
+      }
+      ttsTestBtn.disabled = true;
+      ttsTestResult.textContent = "Connecting...";
+      try {
+        const res = await apiJson("/api/tts/test", {
+          method: "POST",
+          body: JSON.stringify({ base_url: url }),
+        });
+        ttsTestResult.textContent = `Connected! Found ${res.count} voice(s).`;
+        ttsEnabled.checked = true;
+        await apiJson("/api/tts/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            enabled: true,
+            use_as_default: ttsDefault.checked,
+            provider: ttsProvider.value,
+            base_url: url,
+            model: ttsModel.value.trim(),
+            voice: ttsVoice.value.trim(),
+          }),
+        });
+        await loadTtsSettings();
+        await loadVoices();
+        setStatus(`Connected to Local AI TTS (${res.count} voices loaded into dropdowns).`);
+      } catch (err) {
+        ttsTestResult.textContent = err.message;
+        setStatus(err.message, true);
+      } finally {
+        ttsTestBtn.disabled = false;
+      }
+    });
+
+    voiceSampleForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = sampleFile.files?.[0];
+      const name = sampleName.value.trim();
+      if (!file || !name) return;
+      sampleUploadBtn.disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append("name", name);
+        fd.append("file", file);
+        const resp = await fetch("/api/tts/samples", { method: "POST", body: fd });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
+        sampleName.value = "";
+        sampleFile.value = "";
+        await loadTtsSettings();
+        await loadVoices();
+        setStatus(`Added cloned voice sample "${data.sample.name}".`);
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        sampleUploadBtn.disabled = false;
+      }
+    });
+
+    // Initial load
     loadDevices(false);
-    loadVoices();
+    loadTtsSettings().then(loadVoices);
     refreshPomodoro();
+    refreshAudiobookStatus();
+    loadProfiles().then(loadBooks);
+
+    const savedView = localStorage.getItem("dumb_speaker_view");
+    switchView(views[savedView] ? savedView : "library");
+
     setInterval(refreshPomodoro, 1000);
+    setInterval(refreshAudiobookStatus, 1500);
   </script>
 </body>
 </html>
