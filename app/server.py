@@ -821,7 +821,7 @@ class MediaPlayRequest(BaseModel):
     source: str = Field(..., min_length=1, max_length=1000)
     device: Optional[str] = None
     include_playlist: bool = False
-    max_items: int = Field(15, ge=1, le=30)
+    max_items: int = Field(200, ge=1, le=200)
 
 
 class MediaJumpRequest(BaseModel):

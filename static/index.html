@@ -1328,7 +1328,7 @@
               <div class="row-between" style="margin-bottom: 0.75rem;">
                 <label class="radio-item" for="yt-playlist">
                   <input type="checkbox" id="yt-playlist">
-                  <span>Load playlist / radio mix queue (up to 15 tracks)</span>
+                  <span>Load playlist / radio mix queue (up to 200 tracks)</span>
                 </label>
                 <button type="submit" id="yt-submit" class="primary">▶ Play on Speaker</button>
               </div>
@@ -1362,7 +1362,7 @@
 
             <div id="yt-queue-wrap" hidden>
               <h3>Up Next Queue</h3>
-              <div id="yt-queue-list" class="bookmark-list"></div>
+              <div id="yt-queue-list" class="bookmark-list" style="max-height: 360px; overflow-y: auto; padding-right: 0.25rem;"></div>
             </div>
           </section>
         </section>
@@ -3178,7 +3178,7 @@
             source: src,
             device: selectedDeviceId(),
             include_playlist: ytPlaylist.checked,
-            max_items: 15,
+            max_items: 200,
           }),
         });
         renderMediaStatus(st);

@@ -159,7 +159,7 @@ class MediaPlayer:
         self,
         source: str,
         include_playlist: bool = False,
-        max_items: int = 15,
+        max_items: int = 200,
     ) -> list[MediaTrack]:
         import yt_dlp
 
@@ -174,7 +174,7 @@ class MediaPlayer:
             "skip_download": True,
             "noplaylist": not include_playlist,
             "extract_flat": "in_playlist" if include_playlist else False,
-            "playlistend": max(1, min(30, int(max_items))),
+            "playlistend": max(1, min(200, int(max_items))),
             "socket_timeout": 15,
         }
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -277,7 +277,7 @@ class MediaPlayer:
         source: str,
         device: Optional[str] = None,
         include_playlist: bool = False,
-        max_items: int = 15,
+        max_items: int = 200,
     ) -> dict[str, Any]:
         """Extract track(s) from YouTube/YT Music/etc. and cast to the speaker."""
         await self._cancel_task()
