@@ -17,53 +17,9 @@ services:
       # Optional: default speaker name or IP
       # - DUMB_SPEAKER=Speakeroo
       # Optional: connect a Local AI TTS server (Kokoro-FastAPI / Chatterbox / XTTS)
-      # - DUMB_SPEAKER_TTS_URL=http://127.0.0.1:8880
+      # - DUMB_SPEAKER_TTS_URL=http://192.168.50.10:8880
       # - DUMB_SPEAKER_TTS_MODEL=kokoro
       # - DUMB_SPEAKER_TTS_VOICE=af_heart
-
-  # Optional: start GPU-accelerated Kokoro with `docker compose --profile kokoro up -d kokoro-tts`
-  kokoro-tts:
-    image: ghcr.io/remsky/kokoro-fastapi-gpu:latest
-    container_name: dumb-speaker-kokoro
-    profiles: ["kokoro"]
-    restart: unless-stopped
-    ports:
-      - "8880:8880"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-
-  # Optional CPU-only fallback: `docker compose --profile kokoro-cpu up -d kokoro-tts-cpu`
-  kokoro-tts-cpu:
-    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
-    container_name: dumb-speaker-kokoro-cpu
-    profiles: ["kokoro-cpu"]
-    restart: unless-stopped
-    ports:
-      - "8880:8880"
-
-  # Optional: start with `docker compose --profile xtts up -d xtts`
-  xtts:
-    image: ghcr.io/matatonic/openedai-speech:latest
-    container_name: dumb-speaker-xtts
-    profiles: ["xtts"]
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./data/voice_samples:/app/voices/custom
-      - ./data/xtts_config:/app/config
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
 
 volumes:
   dumb-speaker-data:

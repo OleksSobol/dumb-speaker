@@ -30,13 +30,15 @@ Then open **http://localhost:8765** in your browser (or `http://<your-pc-ip>:876
 
 In **My Library & Books → AI Voices & Voice Cloning**, you can connect any local neural TTS server:
 
-- **Kokoro-FastAPI** (fast, super natural English voices on CPU or GPU):
+- **Kokoro-FastAPI** (fast, super natural English voices on GPU or CPU):
   ```powershell
-  docker compose --profile kokoro up -d
+  docker compose -f docker-compose.tts.yml --profile kokoro up -d kokoro-tts
+  # CPU-only fallback:
+  docker compose -f docker-compose.tts.yml --profile kokoro-cpu up -d kokoro-tts-cpu
   ```
   Then click **Kokoro-FastAPI (:8880)** → **Test Connection & Load Voices**.
 - **Chatterbox / XTTS-v2** (zero-shot **voice cloning** from a 10–15s WAV/MP3 clip of your own voice):
-  - Start **Chatterbox-TTS-Server** on port `8004` (or `docker compose --profile xtts up -d` on port `8000`).
+  - Start **OpenedAI-Speech / XTTS-v2** with `docker compose -f docker-compose.tts.yml --profile xtts up -d xtts` on port `8000` (or Chatterbox-TTS-Server on port `8004`).
   - Upload a 10–15s voice clip under **My Voice Cloning Samples**, then pick **Cloned Voice — …** in any Voice dropdown.
 
 ## Deploy Locally on Coolify / Docker

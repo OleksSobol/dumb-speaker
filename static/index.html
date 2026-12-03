@@ -1076,12 +1076,12 @@
 
     <!-- RIGHT WORKSPACE -->
     <div class="workspace">
-      <!-- STICKY TOP BAR: SPEAKER + VOLUME + STOP -->
+      <!-- STICKY TOP BAR: OUTPUT DEVICE + VOLUME + STOP -->
       <header class="topbar">
         <div class="topbar-group">
           <div class="speaker-picker">
-            <label for="device-select" class="meta" style="font-weight: 600;">Speaker</label>
-            <select id="device-select" name="device" aria-label="Target Google speaker"></select>
+            <label for="device-select" class="meta" style="font-weight: 600;">Output device</label>
+            <select id="device-select" name="device" aria-label="Output device"></select>
             <button type="button" id="refresh-btn" class="icon-btn" title="Scan network for speakers">↻</button>
           </div>
           <span id="device-meta" class="meta" style="display: none;"></span>
@@ -1090,10 +1090,10 @@
         <div class="topbar-group">
           <div class="volume-cluster">
             <button type="button" id="mute-btn" class="icon-btn ghost" aria-pressed="false" title="Mute / Unmute">🔊</button>
-            <input type="range" id="volume-range" name="volume" min="0" max="100" value="20" aria-label="Speaker volume">
+            <input type="range" id="volume-range" name="volume" min="0" max="100" value="20" aria-label="Output volume">
             <span id="volume-value" class="volume-pct" aria-live="off">20%</span>
           </div>
-          <button type="button" id="stop-btn" class="icon-btn danger" title="Stop speaker playback">⏹ Stop</button>
+          <button type="button" id="stop-btn" class="icon-btn danger" title="Stop playback">⏹ Stop</button>
         </div>
       </header>
 
@@ -1184,18 +1184,6 @@
               </div>
               <button type="button" id="reader-close" class="small">← Back to Library</button>
             </div>
-
-            <fieldset style="margin-bottom: 0.85rem;">
-              <legend>Listen on</legend>
-              <label class="radio-item" for="target-speaker">
-                <input type="radio" id="target-speaker" name="listen_target" value="speaker" checked>
-                <span id="target-speaker-label">Google Speaker</span>
-              </label>
-              <label class="radio-item" for="target-browser">
-                <input type="radio" id="target-browser" name="listen_target" value="browser">
-                <span>This Browser</span>
-              </label>
-            </fieldset>
 
             <div class="form-grid">
               <div class="field" style="margin: 0;">
@@ -1719,7 +1707,6 @@
     const readerTitle = document.getElementById("reader-title");
     const readerSubtitle = document.getElementById("reader-subtitle");
     const readerClose = document.getElementById("reader-close");
-    const targetSpeakerLabel = document.getElementById("target-speaker-label");
     const readerChapter = document.getElementById("reader-chapter");
     const readerVoice = document.getElementById("reader-voice");
     const readerSpeed = document.getElementById("reader-speed");
@@ -1781,12 +1768,24 @@
       statusBar.dataset.error = isError ? "true" : "false";
     }
 
+    const BROWSER_DEVICE_ID = "__browser__";
+    let browserVolume = Number(localStorage.getItem("dumb_speaker_browser_vol"));
+    if (!Number.isFinite(browserVolume) || browserVolume < 0 || browserVolume > 100) {
+      browserVolume = 80;
+    }
+    browserAudio.volume = browserVolume / 100;
+
+    function isBrowserOutput() {
+      return deviceSelect.value === BROWSER_DEVICE_ID;
+    }
+
     function selectedDeviceId() {
+      if (isBrowserOutput()) return null;
       return deviceSelect.value || null;
     }
 
     function selectedListenTarget() {
-      return document.querySelector('input[name="listen_target"]:checked')?.value || "speaker";
+      return isBrowserOutput() ? "browser" : "speaker";
     }
 
     function switchView(viewName) {
@@ -1819,14 +1818,21 @@
     }
 
     function renderSelectedDevice() {
+      if (isBrowserOutput()) {
+        deviceMeta.textContent = "This Browser (Local Audio)";
+        volumeRange.value = browserVolume;
+        volumeValue.textContent = `${browserVolume}%`;
+        syncRangeFallback(browserVolume);
+        muteBtn.setAttribute("aria-pressed", browserAudio.muted ? "true" : "false");
+        muteBtn.textContent = browserAudio.muted ? "🔇" : "🔊";
+        return;
+      }
       const dev = devices.find((d) => d.id === deviceSelect.value);
       if (!dev) {
         deviceMeta.textContent = "No speakers found";
-        targetSpeakerLabel.textContent = "Google Speaker (none found)";
         return;
       }
       deviceMeta.textContent = `${dev.model} • ${dev.ip}`;
-      targetSpeakerLabel.textContent = `Google Speaker (${dev.name})`;
       volumeRange.value = dev.volume;
       volumeValue.textContent = `${dev.volume}%`;
       syncRangeFallback(dev.volume);
@@ -1855,28 +1861,30 @@
         const data = await apiJson(refresh ? "/api/discover" : "/api/devices", {
           method: refresh ? "POST" : "GET",
         });
-        const prev = deviceSelect.value;
+        const prev = deviceSelect.value || localStorage.getItem("dumb_speaker_output") || "";
         devices = data.devices || [];
         deviceSelect.innerHTML = "";
-        if (!devices.length) {
+
+        for (const d of devices) {
           const opt = document.createElement("option");
-          opt.value = "";
-          opt.textContent = "No speakers found";
+          opt.value = d.id;
+          opt.textContent = `${d.name} (${d.model})`;
           deviceSelect.appendChild(opt);
-        } else {
-          for (const d of devices) {
-            const opt = document.createElement("option");
-            opt.value = d.id;
-            opt.textContent = `${d.name} (${d.model})`;
-            deviceSelect.appendChild(opt);
-          }
-          if (prev && devices.some((d) => d.id === prev)) {
-            deviceSelect.value = prev;
-          }
+        }
+
+        const browserOpt = document.createElement("option");
+        browserOpt.value = BROWSER_DEVICE_ID;
+        browserOpt.textContent = "This Browser (Local Audio)";
+        deviceSelect.appendChild(browserOpt);
+
+        if (prev && Array.from(deviceSelect.options).some((o) => o.value === prev)) {
+          deviceSelect.value = prev;
+        } else if (!devices.length) {
+          deviceSelect.value = BROWSER_DEVICE_ID;
         }
         renderSelectedDevice();
         if (refresh) {
-          setStatus(`Found ${devices.length} speaker(s).`);
+          setStatus(`Found ${devices.length} speaker(s) + This Browser.`);
         }
       } catch (err) {
         setStatus(err.message, true);
@@ -1885,7 +1893,10 @@
       }
     }
 
-    deviceSelect.addEventListener("change", renderSelectedDevice);
+    deviceSelect.addEventListener("change", () => {
+      try { localStorage.setItem("dumb_speaker_output", deviceSelect.value); } catch (_) {}
+      renderSelectedDevice();
+    });
     refreshBtn.addEventListener("click", () => loadDevices(true));
 
     let volumeTimer = null;
@@ -1893,6 +1904,12 @@
       const level = Number(volumeRange.value);
       volumeValue.textContent = `${level}%`;
       syncRangeFallback(level);
+      if (isBrowserOutput()) {
+        browserVolume = level;
+        browserAudio.volume = level / 100;
+        try { localStorage.setItem("dumb_speaker_browser_vol", String(level)); } catch (_) {}
+        return;
+      }
       clearTimeout(volumeTimer);
       volumeTimer = setTimeout(async () => {
         try {
@@ -1911,6 +1928,12 @@
 
     muteBtn.addEventListener("click", async () => {
       const nextMuted = muteBtn.getAttribute("aria-pressed") !== "true";
+      if (isBrowserOutput()) {
+        browserAudio.muted = nextMuted;
+        renderSelectedDevice();
+        setStatus(nextMuted ? "Browser audio muted." : "Browser audio unmuted.");
+        return;
+      }
       try {
         const data = await apiJson("/api/mute", {
           method: "POST",
@@ -1928,6 +1951,10 @@
     stopBtn.addEventListener("click", async () => {
       try {
         stopBrowserPlayback();
+        if (isBrowserOutput()) {
+          setStatus("Browser playback stopped.");
+          return;
+        }
         const data = await apiJson("/api/stop", {
           method: "POST",
           body: JSON.stringify({ device: selectedDeviceId() }),
@@ -1936,6 +1963,7 @@
         if (idx >= 0) devices[idx] = data.device;
         renderSelectedDevice();
         refreshAudiobookStatus();
+        refreshMediaStatus();
         setStatus("Playback stopped.");
       } catch (err) {
         setStatus(err.message, true);
