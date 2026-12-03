@@ -2826,8 +2826,9 @@
         : (openBook.status === "completed" ? 0 : openBook.current_chunk);
 
       if (target === "browser") {
-        if (speakerPlayerStatus.state === "playing" || speakerPlayerStatus.state === "synthesizing") {
-          await apiJson("/api/audiobook/pause", { method: "POST" }).catch(() => {});
+        if (speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle") {
+          const stoppedSt = await apiJson("/api/audiobook/stop", { method: "POST" }).catch(() => null);
+          if (stoppedSt) speakerPlayerStatus = stoppedSt;
         }
         await playChunkInBrowser(startIdx, { offsetSeconds, offsetRatio });
         return;
@@ -3036,23 +3037,23 @@
         } catch (err) { setStatus(err.message, true); }
         return;
       }
-      if (browserPlaying || (!browserAudio.hidden && browserAudio.src && !(speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle"))) {
-        if (browserPlaying && !browserAudio.paused) await pauseReading();
-        else await startReadingCurrentBook();
+
+      const isCurrentlyPlaying =
+        (browserPlaying && !browserAudio.paused) ||
+        speakerPlayerStatus.state === "playing" ||
+        speakerPlayerStatus.state === "synthesizing";
+
+      if (isCurrentlyPlaying) {
+        await pauseReading();
         return;
       }
-      try {
-        const endpoint = speakerPlayerStatus.state === "paused"
-          ? "/api/audiobook/resume"
-          : "/api/audiobook/pause";
-        const st = await apiJson(endpoint, {
-          method: "POST",
-          body: JSON.stringify({ device: selectedDeviceId() }),
-        });
-        renderAudiobookStatus(st);
-        loadBooks();
-      } catch (err) {
-        setStatus(err.message, true);
+
+      // Resuming: always honor the currently selected top-bar Output device (Browser or Google Speaker)
+      if (!openBook && speakerPlayerStatus.book_id) {
+        await openBookReader(speakerPlayerStatus.book_id, false);
+      }
+      if (openBook) {
+        await startReadingCurrentBook();
       }
     });
 
@@ -3064,8 +3065,12 @@
         } catch (err) { setStatus(err.message, true); }
         return;
       }
-      if (browserPlaying && openBook) {
-        jumpToChunk(Math.max(0, browserChunkIndex - 1), true);
+      if (isBrowserOutput() || browserPlaying) {
+        if (!openBook && speakerPlayerStatus.book_id) await openBookReader(speakerPlayerStatus.book_id, false);
+        if (openBook) {
+          const cur = browserPlaying ? browserChunkIndex : openBook.current_chunk;
+          jumpToChunk(Math.max(0, cur - 1), true);
+        }
         return;
       }
       if (!speakerPlayerStatus.book_id) return;
@@ -3089,8 +3094,12 @@
         } catch (err) { setStatus(err.message, true); }
         return;
       }
-      if (browserPlaying && openBook) {
-        jumpToChunk(Math.min(openBook.total_chunks - 1, browserChunkIndex + 1), true);
+      if (isBrowserOutput() || browserPlaying) {
+        if (!openBook && speakerPlayerStatus.book_id) await openBookReader(speakerPlayerStatus.book_id, false);
+        if (openBook) {
+          const cur = browserPlaying ? browserChunkIndex : openBook.current_chunk;
+          jumpToChunk(Math.min(openBook.total_chunks - 1, cur + 1), true);
+        }
         return;
       }
       if (!speakerPlayerStatus.book_id) return;
