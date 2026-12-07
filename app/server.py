@@ -44,8 +44,11 @@ library = LibraryStore(DATA_DIR)
 def _cleanup_old_media(max_age_seconds: int = 3600) -> None:
     if not MEDIA_DIR.is_dir():
         return
+    active_name = media_player.active_local_filename() if "media_player" in globals() else None
     cutoff = time.time() - max_age_seconds
     for item in MEDIA_DIR.iterdir():
+        if active_name and item.name == active_name:
+            continue
         if item.is_file() and item.stat().st_mtime < cutoff:
             try:
                 item.unlink()
@@ -305,17 +308,17 @@ async def stop_pomodoro() -> dict:
 @app.post("/api/play")
 async def play(req: PlayRequest) -> dict:
     try:
-        if is_ytdlp_source(req.url):
+        if audiobook_player.status().get("state") in ("playing", "synthesizing"):
             await audiobook_player.pause()
+        if is_ytdlp_source(req.url):
             st = await media_player.play_source(req.url, device=req.device, include_playlist=False)
             return {"ok": True, "media": st, "device": {"name": st.get("device_name", "speaker")}}
-        mime = req.content_type
-        if not mime:
-            mime, _ = mimetypes.guess_type(req.url)
-        device_info = await asyncio.to_thread(
-            manager.play_media, req.device, req.url, mime or "audio/mpeg"
+        st = await media_player.play_direct_url(
+            req.url,
+            mime_type=req.content_type,
+            device=req.device,
         )
-        return {"ok": True, "device": device_info}
+        return {"ok": True, "media": st, "device": {"name": st.get("device_name", "speaker")}}
     except Exception as exc:
         raise _handle_error(exc) from exc
 
@@ -328,8 +331,10 @@ async def upload_and_play(
 ) -> dict:
     try:
         _cleanup_old_media()
-        cast = manager.resolve(device)
-        ext = Path(file.filename or "audio.mp3").suffix or ".mp3"
+        if audiobook_player.status().get("state") in ("playing", "synthesizing"):
+            await audiobook_player.pause()
+        orig_name = Path(file.filename or "audio.mp3").name
+        ext = Path(orig_name).suffix or ".mp3"
         filename = f"upload_{uuid.uuid4().hex[:12]}{ext}"
         dest = MEDIA_DIR / filename
         content = await file.read()
@@ -340,9 +345,20 @@ async def upload_and_play(
         mime = file.content_type
         if not mime or mime == "application/octet-stream":
             mime, _ = mimetypes.guess_type(str(dest))
+        st = await media_player.play_local_file(
+            dest,
+            title=orig_name,
+            mime_type=mime or "audio/mpeg",
+            device=device,
+        )
+        cast = await asyncio.to_thread(manager.resolve, device)
         url = _build_media_url(cast.cast_info.host, filename, request=request)
-        device_info = manager.play_media(device, url, content_type=mime or "audio/mpeg")
-        return {"ok": True, "device": device_info, "url": url}
+        return {
+            "ok": True,
+            "media": st,
+            "device": {"name": st.get("device_name", "speaker")},
+            "url": url,
+        }
     except Exception as exc:
         raise _handle_error(exc) from exc
 
@@ -637,6 +653,7 @@ async def pause_audiobook() -> dict:
 @app.post("/api/audiobook/resume")
 async def resume_audiobook(req: DeviceRequest) -> dict:
     try:
+        await media_player.stop(stop_speaker=False)
         return await audiobook_player.resume(device=req.device)
     except Exception as exc:
         raise _handle_error(exc) from exc
@@ -653,6 +670,7 @@ async def stop_audiobook() -> dict:
 @app.post("/api/audiobook/seek")
 async def seek_audiobook(req: AudiobookSeekRequest) -> dict:
     try:
+        await media_player.stop(stop_speaker=False)
         return await audiobook_player.seek(
             book_id=req.book_id,
             chunk_index=req.chunk_index,
@@ -829,6 +847,11 @@ class MediaJumpRequest(BaseModel):
     device: Optional[str] = None
 
 
+class MediaSeekRequest(BaseModel):
+    position: float = Field(..., ge=0.0)
+    device: Optional[str] = None
+
+
 @app.get("/api/media/status")
 def get_media_status() -> dict:
     return media_player.status()
@@ -895,6 +918,14 @@ async def prev_media(req: DeviceRequest) -> dict:
 async def jump_media(req: MediaJumpRequest) -> dict:
     try:
         return await media_player.jump_to(req.index, device=req.device)
+    except Exception as exc:
+        raise _handle_error(exc) from exc
+
+
+@app.post("/api/media/seek")
+async def seek_media(req: MediaSeekRequest) -> dict:
+    try:
+        return await media_player.seek(req.position, device=req.device)
     except Exception as exc:
         raise _handle_error(exc) from exc
 

@@ -6,11 +6,14 @@ import asyncio
 import hashlib
 import mimetypes
 import re
+import shutil
+import subprocess
 import time
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from app.speaker_manager import SpeakerManager
 
@@ -56,6 +59,10 @@ class MediaTrack:
     webpage_url: str
     duration: float = 0.0
     thumbnail: str = ""
+    source_type: str = "ytdlp"  # "ytdlp" | "local_file" | "direct_url"
+    local_filename: str = ""
+    media_url: str = ""
+    mime_type: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -65,7 +72,56 @@ class MediaTrack:
             "webpage_url": self.webpage_url,
             "duration": round(self.duration, 1),
             "thumbnail": self.thumbnail,
+            "source_type": self.source_type,
+            "seekable": bool(self.duration > 0),
         }
+
+
+def _probe_audio_duration(path: Path) -> float:
+    """Best-effort duration probe for local audio files (WAV built-in, ffprobe fallback)."""
+    if path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(path), "rb") as wf:
+                rate = wf.getframerate()
+                if rate > 0:
+                    return float(wf.getnframes()) / float(rate)
+        except Exception:
+            pass
+
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            proc = subprocess.run(
+                [
+                    ffprobe,
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "default=noprint_wrappers=1:nokey=1",
+                    str(path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            val = float((proc.stdout or "").strip())
+            if val > 0:
+                return val
+        except Exception:
+            pass
+
+    return 0.0
+
+
+def _title_from_url(url: str) -> str:
+    parsed = urlparse(url)
+    name = Path(unquote(parsed.path or "")).name.strip()
+    if name:
+        return name
+    return parsed.hostname or url
 
 
 def _mime_for_audio(path: Path) -> str:
@@ -272,6 +328,128 @@ class MediaPlayer:
                 pass
         self._task = None
 
+    def active_local_filename(self) -> Optional[str]:
+        track = self._current_track()
+        if track and track.source_type == "local_file" and track.local_filename:
+            return track.local_filename
+        return None
+
+    async def play_local_file(
+        self,
+        file_path: Path,
+        title: Optional[str] = None,
+        mime_type: Optional[str] = None,
+        device: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Cast an uploaded local audio file with full playback controls."""
+        await self._cancel_task()
+        if not file_path.is_file():
+            raise FileNotFoundError("Uploaded audio file not found.")
+        cast = await asyncio.to_thread(self._manager.resolve, device)
+        duration = await asyncio.to_thread(_probe_audio_duration, file_path)
+        display_title = (title or file_path.name).strip() or "Audio File"
+        mime = mime_type or _mime_for_audio(file_path)
+
+        track = MediaTrack(
+            id=_SAFE_ID_RE.sub("_", file_path.stem)[:32] or "local",
+            title=display_title,
+            artist="Local Audio",
+            webpage_url="",
+            duration=duration,
+            thumbnail="",
+            source_type="local_file",
+            local_filename=file_path.name,
+            mime_type=mime,
+        )
+        self._queue = [track]
+        self._index = 0
+        self._offset = 0.0
+        self._started_at = None
+        self._device = device or str(cast.uuid)
+        self._device_name = cast.cast_info.friendly_name.strip()
+        self._error = None
+        self._state = "loading"
+
+        self._task = asyncio.create_task(self._playback_loop())
+        return self.status()
+
+    async def play_direct_url(
+        self,
+        url: str,
+        title: Optional[str] = None,
+        mime_type: Optional[str] = None,
+        device: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Cast a direct audio URL or radio stream with playback controls."""
+        await self._cancel_task()
+        clean_url = (url or "").strip()
+        if not clean_url:
+            raise ValueError("Stream URL cannot be empty.")
+        cast = await asyncio.to_thread(self._manager.resolve, device)
+        mime = mime_type
+        if not mime:
+            mime, _ = mimetypes.guess_type(clean_url)
+        mime = mime or "audio/mpeg"
+
+        parsed = urlparse(clean_url)
+        display_title = (title or _title_from_url(clean_url)).strip() or "Audio Stream"
+        artist = parsed.hostname or "Audio Stream"
+
+        track = MediaTrack(
+            id=hashlib.sha1(clean_url.encode()).hexdigest()[:12],
+            title=display_title,
+            artist=artist,
+            webpage_url=clean_url,
+            duration=0.0,
+            thumbnail="",
+            source_type="direct_url",
+            media_url=clean_url,
+            mime_type=mime,
+        )
+        self._queue = [track]
+        self._index = 0
+        self._offset = 0.0
+        self._started_at = None
+        self._device = device or str(cast.uuid)
+        self._device_name = cast.cast_info.friendly_name.strip()
+        self._error = None
+        self._state = "loading"
+
+        self._task = asyncio.create_task(self._playback_loop())
+        return self.status()
+
+    async def seek(
+        self,
+        position: float,
+        device: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Seek within the current media track."""
+        track = self._current_track()
+        if not track:
+            raise ValueError("No media track loaded.")
+        was_paused = self._state == "paused"
+        target = max(0.0, float(position))
+        if track.duration > 0:
+            target = min(target, max(0.0, track.duration - 1.0))
+
+        await self._cancel_task()
+        if device:
+            cast = await asyncio.to_thread(self._manager.resolve, device)
+            self._device = device
+            self._device_name = cast.cast_info.friendly_name.strip()
+
+        self._offset = target
+        self._started_at = None
+        self._error = None
+
+        if was_paused:
+            self._state = "paused"
+            return self.status()
+
+        self._state = "loading"
+        self._task = asyncio.create_task(self._playback_loop())
+        return self.status()
+
     async def play_source(
         self,
         source: str,
@@ -364,30 +542,46 @@ class MediaPlayer:
                 track = self._queue[self._index]
                 self._state = "loading"
 
-                audio_path = await asyncio.to_thread(self._download_track_sync, track)
-
-                # Prefetch next track in queue
-                if self._index + 1 < len(self._queue):
-                    next_track = self._queue[self._index + 1]
-                    prefetch_task = asyncio.create_task(
-                        asyncio.to_thread(self._download_track_sync, next_track)
-                    )
-
                 cast = await asyncio.to_thread(self._manager.resolve, self._device)
-                url = self._build_media_url(cast.cast_info.host, audio_path.name)
-                mime = _mime_for_audio(audio_path)
+
+                if track.source_type == "local_file":
+                    audio_path = self._media_dir / track.local_filename
+                    if not audio_path.is_file():
+                        raise FileNotFoundError(f"Audio file {track.local_filename!r} is no longer available.")
+                    url = self._build_media_url(cast.cast_info.host, audio_path.name)
+                    mime = track.mime_type or _mime_for_audio(audio_path)
+                elif track.source_type == "direct_url":
+                    url = track.media_url or track.webpage_url
+                    mime = track.mime_type or mimetypes.guess_type(url)[0] or "audio/mpeg"
+                else:
+                    audio_path = await asyncio.to_thread(self._download_track_sync, track)
+
+                    # Prefetch next track in queue
+                    if self._index + 1 < len(self._queue):
+                        next_track = self._queue[self._index + 1]
+                        if next_track.source_type == "ytdlp":
+                            prefetch_task = asyncio.create_task(
+                                asyncio.to_thread(self._download_track_sync, next_track)
+                            )
+
+                    url = self._build_media_url(cast.cast_info.host, audio_path.name)
+                    mime = _mime_for_audio(audio_path)
 
                 start_offset = self._offset
-                if track.duration > 0 and start_offset >= max(0.0, track.duration - 2.0):
-                    start_offset = 0.0
-                    self._offset = 0.0
+                if track.duration > 0:
+                    tail_margin = min(2.0, track.duration * 0.2)
+                    if start_offset >= max(0.0, track.duration - tail_margin):
+                        start_offset = 0.0
+                        self._offset = 0.0
+
+                seek_pos = start_offset if (track.duration > 0 and start_offset >= 0.5) else None
 
                 await asyncio.to_thread(
                     self._manager.play_media,
                     self._device,
                     url,
                     mime,
-                    start_offset if start_offset >= 0.5 else None,
+                    seek_pos,
                 )
 
                 self._state = "playing"
@@ -395,15 +589,22 @@ class MediaPlayer:
 
                 started_at = time.monotonic()
                 seen_playing = False
-                dur = track.duration if track.duration > 0 else 600.0
-                remaining = max(5.0, dur - start_offset)
-                max_wait = remaining + 15.0
 
                 while True:
                     await asyncio.sleep(0.6)
                     elapsed = time.monotonic() - started_at
                     mc = cast.media_controller
-                    pstate = mc.status.player_state if (mc and mc.status) else "UNKNOWN"
+                    mc_status = mc.status if mc else None
+                    pstate = mc_status.player_state if mc_status else "UNKNOWN"
+
+                    # Discover duration from Cast metadata if not probed locally
+                    if (
+                        track.duration <= 0
+                        and mc_status is not None
+                        and getattr(mc_status, "duration", None)
+                        and float(mc_status.duration) > 0
+                    ):
+                        track.duration = float(mc_status.duration)
 
                     if pstate == "PLAYING":
                         seen_playing = True
@@ -412,11 +613,13 @@ class MediaPlayer:
                         self._started_at = None
                         self._state = "paused"
                         return
-                    elif pstate == "IDLE" and (seen_playing or elapsed >= 4.0):
+                    elif pstate == "IDLE" and (seen_playing or elapsed >= 5.0):
                         break
 
-                    if elapsed >= max_wait:
-                        break
+                    if track.duration > 0:
+                        remaining = max(5.0, track.duration - start_offset)
+                        if elapsed >= remaining + 15.0:
+                            break
 
                 if prefetch_task is not None:
                     try:

@@ -1423,6 +1423,37 @@
 
               <button type="submit" id="play-submit" class="primary">Play</button>
             </form>
+
+            <audio id="stream-browser-audio" hidden></audio>
+
+            <div id="play-now-box" style="margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border);" hidden>
+              <div class="row-between" style="align-items: center; gap: 0.75rem; margin-bottom: 0.65rem;">
+                <div style="min-width: 0; flex: 1;">
+                  <div id="play-now-title" style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Audio</div>
+                  <div id="play-now-meta" class="meta"></div>
+                </div>
+                <span id="play-now-badge" class="badge">Playing</span>
+              </div>
+
+              <div style="margin-bottom: 0.75rem;">
+                <div class="row-between meta" style="margin-bottom: 0.25rem;">
+                  <span id="play-now-elapsed">00:00</span>
+                  <span id="play-now-duration">00:00</span>
+                </div>
+                <progress id="play-now-progress" value="0" max="100" aria-label="Audio playback progress"></progress>
+                <div id="play-now-scrub-wrap" class="slider-row" style="margin: 0.35rem 0 0;" hidden>
+                  <label for="play-now-scrub" class="meta" style="font-weight: 500;">Seek</label>
+                  <input type="range" id="play-now-scrub" min="0" max="100" step="1" value="0" aria-label="Seek audio position">
+                </div>
+              </div>
+
+              <div class="row">
+                <button type="button" id="play-rew" class="small" title="Rewind 15 seconds">⏪ -15s</button>
+                <button type="button" id="play-toggle" class="primary small">⏸ Pause</button>
+                <button type="button" id="play-fwd" class="small" title="Forward 15 seconds">+15s ⏩</button>
+                <button type="button" id="play-stop" class="small danger">⏹ Stop</button>
+              </div>
+            </div>
           </section>
         </section>
 
@@ -1653,6 +1684,28 @@
     const playUrl = document.getElementById("play-url");
     const playFile = document.getElementById("play-file");
     const playSubmit = document.getElementById("play-submit");
+    const streamBrowserAudio = document.getElementById("stream-browser-audio");
+    const playNowBox = document.getElementById("play-now-box");
+    const playNowTitle = document.getElementById("play-now-title");
+    const playNowMeta = document.getElementById("play-now-meta");
+    const playNowBadge = document.getElementById("play-now-badge");
+    const playNowElapsed = document.getElementById("play-now-elapsed");
+    const playNowDuration = document.getElementById("play-now-duration");
+    const playNowProgress = document.getElementById("play-now-progress");
+    const playNowScrubWrap = document.getElementById("play-now-scrub-wrap");
+    const playNowScrub = document.getElementById("play-now-scrub");
+    const playRew = document.getElementById("play-rew");
+    const playToggle = document.getElementById("play-toggle");
+    const playFwd = document.getElementById("play-fwd");
+    const playStop = document.getElementById("play-stop");
+    let playScrubbing = false;
+    let browserStream = {
+      active: false,
+      title: "",
+      artist: "",
+      sourceType: "local_file",
+      objectUrl: null,
+    };
 
     // Pomodoro
     const pomoForm = document.getElementById("pomo-form");
@@ -1774,6 +1827,7 @@
       browserVolume = 80;
     }
     browserAudio.volume = browserVolume / 100;
+    streamBrowserAudio.volume = browserVolume / 100;
 
     function isBrowserOutput() {
       return deviceSelect.value === BROWSER_DEVICE_ID;
@@ -1907,6 +1961,7 @@
       if (isBrowserOutput()) {
         browserVolume = level;
         browserAudio.volume = level / 100;
+        streamBrowserAudio.volume = level / 100;
         try { localStorage.setItem("dumb_speaker_browser_vol", String(level)); } catch (_) {}
         return;
       }
@@ -1930,6 +1985,7 @@
       const nextMuted = muteBtn.getAttribute("aria-pressed") !== "true";
       if (isBrowserOutput()) {
         browserAudio.muted = nextMuted;
+        streamBrowserAudio.muted = nextMuted;
         renderSelectedDevice();
         setStatus(nextMuted ? "Browser audio muted." : "Browser audio unmuted.");
         return;
@@ -1951,6 +2007,7 @@
     stopBtn.addEventListener("click", async () => {
       try {
         stopBrowserPlayback();
+        stopBrowserStreamPlayback();
         if (isBrowserOutput()) {
           setStatus("Browser playback stopped.");
           return;
@@ -2007,6 +2064,220 @@
       }
     });
 
+    function isAudioStreamTrack(track) {
+      return Boolean(track && (track.source_type === "local_file" || track.source_type === "direct_url"));
+    }
+
+    function stopBrowserStreamPlayback() {
+      browserStream.active = false;
+      streamBrowserAudio.pause();
+      streamBrowserAudio.removeAttribute("src");
+      streamBrowserAudio.load();
+      if (browserStream.objectUrl) {
+        try { URL.revokeObjectURL(browserStream.objectUrl); } catch (_) {}
+        browserStream.objectUrl = null;
+      }
+      renderPlayNowControls();
+      renderBottomPlayer();
+    }
+
+    function getActiveStreamAudio() {
+      if (browserStream.active) {
+        const dur = Number.isFinite(streamBrowserAudio.duration) && streamBrowserAudio.duration > 0
+          ? streamBrowserAudio.duration
+          : 0;
+        const elapsed = Number(streamBrowserAudio.currentTime || 0);
+        const state = streamBrowserAudio.paused ? "paused" : "playing";
+        return {
+          mode: "browser",
+          title: browserStream.title || "Audio",
+          artist: browserStream.artist || (browserStream.sourceType === "local_file" ? "Local Audio" : "Stream"),
+          deviceName: "This Browser",
+          state,
+          elapsed,
+          duration: dur,
+          progressPercent: dur > 0 ? Math.min(100, Math.round((elapsed / dur) * 1000) / 10) : 0,
+          seekable: dur > 0,
+        };
+      }
+      if (mediaStatus && isAudioStreamTrack(mediaStatus.track) && mediaStatus.state !== "idle") {
+        const t = mediaStatus.track;
+        const dur = Number(t.duration || 0);
+        return {
+          mode: "speaker",
+          title: t.title || "Audio",
+          artist: t.artist || (t.source_type === "local_file" ? "Local Audio" : "Stream"),
+          deviceName: mediaStatus.device_name || "Speaker",
+          state: mediaStatus.state,
+          elapsed: Number(mediaStatus.elapsed || 0),
+          duration: dur,
+          progressPercent: Number(mediaStatus.progress_percent || 0),
+          seekable: dur > 0,
+        };
+      }
+      return null;
+    }
+
+    function syncProgressBar(el, pct, isLivePlaying) {
+      if (isLivePlaying) {
+        el.removeAttribute("value");
+      } else {
+        el.value = Math.max(0, Math.min(100, Number(pct) || 0));
+      }
+    }
+
+    function renderPlayNowControls() {
+      const active = getActiveStreamAudio();
+      playNowBox.hidden = !active;
+      if (!active) return;
+
+      playNowTitle.textContent = active.title;
+      playNowMeta.textContent = `${active.artist} • ${active.deviceName}`;
+      playNowBadge.textContent =
+        active.state === "loading" ? "Loading..." : active.state === "paused" ? "Paused" : "Playing";
+
+      const isLive = !active.seekable;
+      const isLivePlaying = isLive && (active.state === "playing" || active.state === "loading");
+      if (!playScrubbing) {
+        playNowElapsed.textContent = formatClock(Math.round(active.elapsed));
+      }
+      playNowDuration.textContent = isLive ? "Live" : formatClock(Math.round(active.duration));
+      syncProgressBar(playNowProgress, active.progressPercent, isLivePlaying);
+
+      playNowScrubWrap.hidden = isLive;
+      if (!isLive && !playScrubbing) {
+        playNowScrub.max = Math.max(1, Math.floor(active.duration));
+        playNowScrub.value = Math.min(Number(playNowScrub.max), Math.floor(active.elapsed));
+      }
+
+      playRew.disabled = isLive;
+      playFwd.disabled = isLive;
+      playToggle.textContent = active.state === "paused" ? "▶ Resume" : "⏸ Pause";
+    }
+
+    async function toggleActiveAudio() {
+      if (browserStream.active) {
+        if (streamBrowserAudio.paused) {
+          try {
+            await streamBrowserAudio.play();
+          } catch (err) {
+            setStatus(`Browser playback error: ${err.message}`, true);
+          }
+        } else {
+          streamBrowserAudio.pause();
+        }
+        renderPlayNowControls();
+        renderBottomPlayer();
+        return;
+      }
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        const ep = mediaStatus.state === "paused" ? "/api/media/resume" : "/api/media/pause";
+        try {
+          const st = await apiJson(ep, { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+          renderMediaStatus(st);
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+    }
+
+    async function seekActiveAudio(positionSec) {
+      const target = Math.max(0, Number(positionSec) || 0);
+      if (browserStream.active) {
+        const dur = Number.isFinite(streamBrowserAudio.duration) ? streamBrowserAudio.duration : 0;
+        if (dur > 0) {
+          streamBrowserAudio.currentTime = Math.max(0, Math.min(dur - 0.25, target));
+          renderPlayNowControls();
+          renderBottomPlayer();
+        }
+        return;
+      }
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        try {
+          const st = await apiJson("/api/media/seek", {
+            method: "POST",
+            body: JSON.stringify({ position: target, device: selectedDeviceId() }),
+          });
+          renderMediaStatus(st);
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+    }
+
+    async function skipActiveAudio(deltaSeconds) {
+      if (browserStream.active) {
+        const cur = Number(streamBrowserAudio.currentTime || 0);
+        await seekActiveAudio(cur + deltaSeconds);
+        return;
+      }
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        const cur = Number(mediaStatus.elapsed || 0);
+        await seekActiveAudio(cur + deltaSeconds);
+      }
+    }
+
+    async function stopActiveAudio() {
+      if (browserStream.active) {
+        stopBrowserStreamPlayback();
+        setStatus("Audio playback stopped.");
+        return;
+      }
+      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        try {
+          const st = await apiJson("/api/media/stop", { method: "POST" });
+          renderMediaStatus(st);
+          setStatus("Audio playback stopped.");
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+    }
+
+    streamBrowserAudio.addEventListener("timeupdate", () => {
+      if (!browserStream.active) return;
+      renderPlayNowControls();
+      renderBottomPlayer();
+    });
+    streamBrowserAudio.addEventListener("loadedmetadata", () => {
+      if (!browserStream.active) return;
+      renderPlayNowControls();
+      renderBottomPlayer();
+    });
+    streamBrowserAudio.addEventListener("play", () => {
+      if (!browserStream.active) return;
+      renderPlayNowControls();
+      renderBottomPlayer();
+    });
+    streamBrowserAudio.addEventListener("pause", () => {
+      if (!browserStream.active) return;
+      renderPlayNowControls();
+      renderBottomPlayer();
+    });
+    streamBrowserAudio.addEventListener("ended", () => {
+      if (!browserStream.active) return;
+      const finishedTitle = browserStream.title;
+      stopBrowserStreamPlayback();
+      setStatus(`Finished playing "${finishedTitle}".`);
+    });
+
+    playToggle.addEventListener("click", toggleActiveAudio);
+    playRew.addEventListener("click", () => skipActiveAudio(-15));
+    playFwd.addEventListener("click", () => skipActiveAudio(15));
+    playStop.addEventListener("click", stopActiveAudio);
+
+    playNowScrub.addEventListener("pointerdown", () => { playScrubbing = true; });
+    playNowScrub.addEventListener("pointerup", () => { playScrubbing = false; });
+    playNowScrub.addEventListener("blur", () => { playScrubbing = false; });
+    playNowScrub.addEventListener("input", () => {
+      playScrubbing = true;
+      playNowElapsed.textContent = formatClock(Number(playNowScrub.value));
+    });
+    playNowScrub.addEventListener("change", async () => {
+      playScrubbing = false;
+      await seekActiveAudio(Number(playNowScrub.value));
+    });
+
     playForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const file = playFile.files?.[0];
@@ -2017,9 +2288,71 @@
         return;
       }
 
+      const isYtUrl = !file && /(youtube\.com|youtu\.be|music\.youtube\.com|soundcloud\.com)/i.test(url);
+
+      if (isBrowserOutput() && !isYtUrl) {
+        playSubmit.disabled = true;
+        setStatus("Starting playback in browser...");
+        try {
+          stopBrowserPlayback();
+          stopBrowserStreamPlayback();
+          if (speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle") {
+            const stoppedAb = await apiJson("/api/audiobook/pause", { method: "POST" }).catch(() => null);
+            if (stoppedAb) renderAudiobookStatus(stoppedAb);
+          }
+          if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+            const stoppedMed = await apiJson("/api/media/stop", { method: "POST" }).catch(() => null);
+            if (stoppedMed) renderMediaStatus(stoppedMed);
+          }
+
+          if (file) {
+            const objUrl = URL.createObjectURL(file);
+            browserStream = {
+              active: true,
+              title: file.name,
+              artist: "Local Audio",
+              sourceType: "local_file",
+              objectUrl: objUrl,
+            };
+            streamBrowserAudio.src = objUrl;
+          } else {
+            let host = "Stream";
+            let label = url;
+            try {
+              const u = new URL(url);
+              host = u.hostname || "Stream";
+              const seg = decodeURIComponent((u.pathname || "").split("/").filter(Boolean).pop() || "");
+              label = seg || host;
+            } catch (_) {}
+            browserStream = {
+              active: true,
+              title: label,
+              artist: host,
+              sourceType: "direct_url",
+              objectUrl: null,
+            };
+            streamBrowserAudio.src = url;
+          }
+          streamBrowserAudio.volume = browserVolume / 100;
+          streamBrowserAudio.muted = browserAudio.muted;
+          await streamBrowserAudio.play();
+          renderPlayNowControls();
+          renderBottomPlayer();
+          setStatus(`Playing ${browserStream.title} in browser.`);
+        } catch (err) {
+          stopBrowserStreamPlayback();
+          setStatus(`Browser playback error: ${err.message}`, true);
+        } finally {
+          playSubmit.disabled = false;
+        }
+        return;
+      }
+
       playSubmit.disabled = true;
       setStatus("Starting playback...");
       try {
+        stopBrowserPlayback();
+        stopBrowserStreamPlayback();
         if (file) {
           const formData = new FormData();
           formData.append("file", file);
@@ -2027,12 +2360,14 @@
           const resp = await fetch("/api/upload", { method: "POST", body: formData });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
+          if (data.media) renderMediaStatus(data.media);
           setStatus(`Playing ${file.name} on ${data.device.name}.`);
         } else {
           const data = await apiJson("/api/play", {
             method: "POST",
             body: JSON.stringify({ device: selectedDeviceId(), url }),
           });
+          if (data.media) renderMediaStatus(data.media);
           setStatus(`Playing stream on ${data.device.name}.`);
         }
       } catch (err) {
@@ -2819,6 +3154,7 @@
 
     async function startReadingCurrentBook(chunkOverride = null, opts = {}) {
       if (!openBook) return;
+      stopBrowserStreamPlayback();
       const { offsetSeconds = null, offsetRatio = null } = opts;
       const target = selectedListenTarget();
       const startIdx = chunkOverride !== null
@@ -2933,31 +3269,77 @@
     // ---- SPOTIFY / YT MUSIC STYLE BOTTOM PLAYER BAR ----
 
     function renderBottomPlayer() {
+      const brStreamActive = browserStream.active;
       const mediaActive = mediaStatus && mediaStatus.track && mediaStatus.state !== "idle";
       const spActive = speakerPlayerStatus && speakerPlayerStatus.book_id && speakerPlayerStatus.state !== "idle";
       const brActive = openBook && (browserPlaying || (!browserAudio.hidden && browserAudio.src));
 
-      const show = Boolean(mediaActive || spActive || brActive);
+      const show = Boolean(brStreamActive || mediaActive || spActive || brActive);
       bottomPlayer.hidden = !show;
       document.body.classList.toggle("has-player", show);
       if (!show) return;
 
-      if (mediaActive) {
-        const t = mediaStatus.track;
-        bpProgress.value = mediaStatus.progress_percent || 0;
-        bpTitle.textContent = t.title || "YouTube Music";
-        const stateText = mediaStatus.state === "loading"
-          ? "Loading track..."
-          : mediaStatus.state === "paused"
-            ? "Paused"
-            : `Playing on ${mediaStatus.device_name || "speaker"}`;
-        const qInfo = mediaStatus.total_tracks > 1 ? ` • Track ${mediaStatus.index + 1}/${mediaStatus.total_tracks}` : "";
-        bpMeta.textContent = `${stateText}${t.artist ? " • " + t.artist : ""}${qInfo}`;
-        bpToggle.textContent = mediaStatus.state === "paused" ? "▶" : "⏸";
-        bpOpenBtn.textContent = "Open Music";
+      if (brStreamActive) {
+        const info = getActiveStreamAudio();
+        const isLive = !info.seekable;
+        syncProgressBar(bpProgress, info.progressPercent, isLive && info.state === "playing");
+        bpTitle.textContent = info.title;
+        const timeInfo = isLive
+          ? "Live"
+          : `${formatClock(Math.round(info.elapsed))} / ${formatClock(Math.round(info.duration))}`;
+        bpMeta.textContent = `${info.state === "paused" ? "Paused" : "Playing in Browser"} • ${info.artist} • ${timeInfo}`;
+        bpToggle.textContent = info.state === "paused" ? "▶" : "⏸";
+        bpPrev.disabled = isLive;
+        bpNext.disabled = isLive;
+        bpPrev.title = "Back 15s";
+        bpNext.title = "Forward 15s";
+        bpOpen.title = "Open Audio";
+        bpOpenBtn.textContent = "Open Audio";
         return;
       }
 
+      if (mediaActive) {
+        const t = mediaStatus.track;
+        const isStream = isAudioStreamTrack(t);
+        const dur = Number(t.duration || 0);
+        const isLive = dur <= 0;
+        syncProgressBar(
+          bpProgress,
+          mediaStatus.progress_percent || 0,
+          isLive && (mediaStatus.state === "playing" || mediaStatus.state === "loading")
+        );
+        bpTitle.textContent = t.title || (isStream ? "Audio" : "YouTube Music");
+        const stateText = mediaStatus.state === "loading"
+          ? "Loading..."
+          : mediaStatus.state === "paused"
+            ? "Paused"
+            : `Playing on ${mediaStatus.device_name || "speaker"}`;
+        const qInfo = mediaStatus.total_tracks > 1
+          ? ` • Track ${mediaStatus.index + 1}/${mediaStatus.total_tracks}`
+          : (dur > 0 ? ` • ${formatClock(Math.round(mediaStatus.elapsed || 0))} / ${formatClock(Math.round(dur))}` : " • Live");
+        bpMeta.textContent = `${stateText}${t.artist ? " • " + t.artist : ""}${qInfo}`;
+        bpToggle.textContent = mediaStatus.state === "paused" ? "▶" : "⏸";
+        if (mediaStatus.total_tracks > 1) {
+          bpPrev.disabled = mediaStatus.index <= 0;
+          bpNext.disabled = mediaStatus.index >= mediaStatus.total_tracks - 1;
+          bpPrev.title = "Previous track";
+          bpNext.title = "Next track";
+        } else {
+          bpPrev.disabled = isLive;
+          bpNext.disabled = isLive;
+          bpPrev.title = "Back 15s";
+          bpNext.title = "Forward 15s";
+        }
+        bpOpen.title = isStream ? "Open Audio" : "Open Music";
+        bpOpenBtn.textContent = isStream ? "Open Audio" : "Open Music";
+        return;
+      }
+
+      bpPrev.disabled = false;
+      bpNext.disabled = false;
+      bpPrev.title = "Previous segment";
+      bpNext.title = "Next segment";
+      bpOpen.title = "Open Reader";
       bpOpenBtn.textContent = "Open Reader";
 
       if (brActive && !spActive) {
@@ -3016,8 +3398,12 @@
     }
 
     async function openActiveInReader() {
+      if (browserStream.active) {
+        switchView("speak");
+        return;
+      }
       if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
-        switchView("music");
+        switchView(isAudioStreamTrack(mediaStatus.track) ? "speak" : "music");
         return;
       }
       const targetId = speakerPlayerStatus.book_id || openBook?.id;
@@ -3029,12 +3415,8 @@
     bpOpenBtn.addEventListener("click", openActiveInReader);
 
     bpToggle.addEventListener("click", async () => {
-      if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
-        const ep = mediaStatus.state === "paused" ? "/api/media/resume" : "/api/media/pause";
-        try {
-          const st = await apiJson(ep, { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
-          renderMediaStatus(st);
-        } catch (err) { setStatus(err.message, true); }
+      if (browserStream.active || (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle")) {
+        await toggleActiveAudio();
         return;
       }
 
@@ -3058,11 +3440,19 @@
     });
 
     bpPrev.addEventListener("click", async () => {
+      if (browserStream.active) {
+        await skipActiveAudio(-15);
+        return;
+      }
       if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
-        try {
-          const st = await apiJson("/api/media/prev", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
-          renderMediaStatus(st);
-        } catch (err) { setStatus(err.message, true); }
+        if (mediaStatus.total_tracks > 1) {
+          try {
+            const st = await apiJson("/api/media/prev", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+            renderMediaStatus(st);
+          } catch (err) { setStatus(err.message, true); }
+        } else {
+          await skipActiveAudio(-15);
+        }
         return;
       }
       if (isBrowserOutput() || browserPlaying) {
@@ -3087,11 +3477,19 @@
     });
 
     bpNext.addEventListener("click", async () => {
+      if (browserStream.active) {
+        await skipActiveAudio(15);
+        return;
+      }
       if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
-        try {
-          const st = await apiJson("/api/media/next", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
-          renderMediaStatus(st);
-        } catch (err) { setStatus(err.message, true); }
+        if (mediaStatus.total_tracks > 1) {
+          try {
+            const st = await apiJson("/api/media/next", { method: "POST", body: JSON.stringify({ device: selectedDeviceId() }) });
+            renderMediaStatus(st);
+          } catch (err) { setStatus(err.message, true); }
+        } else {
+          await skipActiveAudio(15);
+        }
         return;
       }
       if (isBrowserOutput() || browserPlaying) {
@@ -3116,11 +3514,16 @@
     });
 
     bpStop.addEventListener("click", async () => {
+      if (browserStream.active) {
+        await stopActiveAudio();
+        return;
+      }
       if (mediaStatus && mediaStatus.track && mediaStatus.state !== "idle") {
+        const wasStream = isAudioStreamTrack(mediaStatus.track);
         try {
           const st = await apiJson("/api/media/stop", { method: "POST" });
           renderMediaStatus(st);
-          setStatus("Music stopped.");
+          setStatus(wasStream ? "Audio playback stopped." : "Music stopped.");
         } catch (err) { setStatus(err.message, true); }
         return;
       }
@@ -3139,9 +3542,10 @@
 
     function renderMediaStatus(st) {
       mediaStatus = st || { state: "idle", track: null, queue: [] };
+      renderPlayNowControls();
       renderBottomPlayer();
 
-      const active = Boolean(mediaStatus.track && mediaStatus.state !== "idle");
+      const active = Boolean(mediaStatus.track && mediaStatus.state !== "idle" && !isAudioStreamTrack(mediaStatus.track));
       ytNowCard.hidden = !active;
       if (!active) return;
 
@@ -3206,6 +3610,7 @@
       e.preventDefault();
       const src = ytSource.value.trim();
       if (!src) return;
+      stopBrowserStreamPlayback();
       ytSubmit.disabled = true;
       setStatus("Extracting audio from YouTube / YT Music...");
       try {
