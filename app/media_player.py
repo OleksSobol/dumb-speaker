@@ -489,6 +489,8 @@ class MediaPlayer:
                 await asyncio.to_thread(self._manager.stop, self._device)
             except Exception:
                 pass
+        if self._queue and self._index >= len(self._queue):
+            self._index = len(self._queue) - 1
         self._state = "paused" if self._current_track() else "idle"
         return self.status()
 
@@ -589,6 +591,7 @@ class MediaPlayer:
 
                 started_at = time.monotonic()
                 seen_playing = False
+                idle_streak = 0
 
                 while True:
                     await asyncio.sleep(0.6)
@@ -596,6 +599,7 @@ class MediaPlayer:
                     mc = cast.media_controller
                     mc_status = mc.status if mc else None
                     pstate = mc_status.player_state if mc_status else "UNKNOWN"
+                    idle_reason = getattr(mc_status, "idle_reason", None) if mc_status else None
 
                     # Discover duration from Cast metadata if not probed locally
                     if (
@@ -608,13 +612,45 @@ class MediaPlayer:
 
                     if pstate == "PLAYING":
                         seen_playing = True
+                        idle_streak = 0
+                    elif pstate == "BUFFERING":
+                        idle_streak = 0
                     elif pstate == "PAUSED":
                         self._offset = self._elapsed_seconds()
                         self._started_at = None
                         self._state = "paused"
                         return
-                    elif pstate == "IDLE" and (seen_playing or elapsed >= 5.0):
-                        break
+                    elif pstate == "IDLE":
+                        idle_streak += 1
+                        if idle_reason == "FINISHED":
+                            break
+                        if idle_reason == "ERROR":
+                            self._error = "Speaker failed to play this audio."
+                            self._offset = self._elapsed_seconds()
+                            self._started_at = None
+                            self._state = "paused"
+                            return
+                        if seen_playing:
+                            if idle_reason in ("CANCELLED", "INTERRUPTED"):
+                                self._offset = self._elapsed_seconds()
+                                self._started_at = None
+                                self._state = "paused"
+                                return
+                            if idle_streak >= 5:
+                                if track.duration > 0 and self._elapsed_seconds() < max(0.0, track.duration - 15.0):
+                                    self._offset = self._elapsed_seconds()
+                                    self._started_at = None
+                                    self._state = "paused"
+                                    return
+                                break
+                        elif elapsed >= 30.0 and idle_streak >= 5:
+                            # Cast did not transition to PLAYING/BUFFERING within 30s; keep track paused instead of dropping it
+                            self._offset = start_offset
+                            self._started_at = None
+                            self._state = "paused"
+                            return
+                    else:
+                        idle_streak = 0
 
                     if track.duration > 0:
                         remaining = max(5.0, track.duration - start_offset)
